@@ -42,6 +42,8 @@
 
 | 43_IOS-NATIVE-S2-R1-REPORT.md（SDK 分支 feature/ios-taku-native-self-render + Demo 分支 feature/ios-taku-native-self-render-demo） | IOS-NATIVE-S2-R1：Demo 布局/交互整改 + SDK 两处通用缺陷修复——单条页五区纵向文档流重构（状态/预览/操作/日志独立分区、动态高度容器 SelfRenderAdContainerView、intrinsic→Published→frame 回传、h=834→326 实证）+ 真机 ViewDiag 实证三层根因（Demo 固定占位 / Taku 渲染器按素材原生尺寸重排宿主根视图致 1280 越界 close/CTA hitTest=nil→Binder root-pin 修复 / 收益窗口只认 MaterialReady 致 5/5 轮收益被丢→MaterialReady/Rendering/Rendered 全窗口交付）；5/5 轮曝光+收益全通；信息流页 R1 排障 4 缺陷（weak ad 强持有/首绑触发缺口/横版根高未定/并行 load 错峰）后 4/4 槽位曝光；+1 收益窗口用例，全量回归 8 套件 0 failed（执行器 BLOCKED 如实披露）；包体 TK +813,870B/TB +365,654B、字节已恢复（fda79093/bfbd044e）；点击/关闭实击转 S3 → PASS_WITH_DISCLOSURE | 2026-11-28 | AtNativeSelfRenderBinder.m、FlameNativeAdImpl.m、NativeSelfRenderLifecycleTests.m、evidence/ios-native-s2/device/（console 10..22+截图 6 张）|
 
+| 45_IOS-NATIVE-S2-R2-REPORT.md（SDK 4727cae + Demo 761feed） | IOS-NATIVE-S2-R2：真机人工交互验收（批次 A 单条 + 批次 B 信息流全 PASS）+ A-FIX 统一关闭（Impl 单入口 PLATFORM/FLAME 双源→onAdClosed 恰一次 + Binder Flame 受管手势 require-fail 仲裁；+9 用例全量回归 9 套件 82/0）+ B-UI 三轮视觉整改（白卡体系/五区/诊断外置/媒体探针/避让/退出可靠性）；全程 7 项缺陷修复；未决披露=白屏待复现（探针已固化）、KS 奖励弹窗 PARTIAL、摇条横版 PARTIAL、视频事件 NOT_RUN；S2 建议通过验收进 S3（待负责人批准） | 2026-11-28 | 44 号（A-FIX 细报）、evidence/ios-native-s2/device/console-23..43+截图 20 张 |
+
 ## 一句话结论
 
 Flame iOS SDK 是「轻核心 + 双聚合线（TAKU/TopOn=TK、TOBID/WindMill=TB）」架构（纯 Objective-C，iOS 13+）；生产交付为**两个互斥的独立静态 XCFramework**：TK 使用 `flame_sdk_ios`，TB 使用 `flame_sdk_ios_tb`，二者 module/import 同名但不可同时接入。Flame 自身负责初始化配置（MD5 签名 + AES-GCM 解密）、广告位映射与事件转发，广告链路由 TopOn / ToBid 承担，GroMore 仅作为两线的间接广告源存在（**无 Direct GroMore**）。当前正式版本 **1.1.0**（tag 1.1.0 @ 19903c2，specs 472e715）；当前正式版本 **1.1.1**（tag 1.1.1 @ 042bf2d 双远端，specs 50a9254；1.1.0 tag @ 19903c2 保留）。
