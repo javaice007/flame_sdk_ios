@@ -69,4 +69,7 @@
 4. 视频事件（onAdVideoStart/End）未上报（R2 批次 A 已记录，保留待分析）。
 
 ## 11. Git 提交及工作区状态
-（见收口回复——两仓提交推送后回填）
+- SDK：feature/ios-taku-native-self-render @ **9b7bbb7**（ad7232e→9b7bbb7，已推 origin）
+- Demo：feature/ios-taku-native-self-render-demo @ **4669b6d**（58c871b→4669b6d，已推 origin）
+- release/ios-dual-line @ bf29abc 三方未动；未发布、未进 S3
+- 工作区：SDK 干净；Demo 仅剩负责人自持 p1logs/ 未跟踪目录
