@@ -1,3 +1,4 @@
+#if !FLAME_BUILD_TB  // S3-R2：TK 专用（引用 TK-only Binder）
 //
 //  NativeSelfRenderGestureLifecycleTests.m
 //  flame_sdk_iosTests
@@ -101,3 +102,5 @@
 }
 
 @end
+
+#endif
