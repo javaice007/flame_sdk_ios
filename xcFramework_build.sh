@@ -107,7 +107,7 @@ if [ "$VARIANT" = "tb-static" ] || [ "$VARIANT" = "tk-static" ]; then
     # 与 TK 产物的同名冲突通过目录区分：dist 仓库放 tb/ 子目录，TB podspec
     # 引用 'tb/flame_sdk_ios.xcframework'。
     XCFRAMEWORK_NAME="flame_sdk_ios.xcframework"
-    OTHER_LINE_SYMBOLS='FlameTKProvider|AtRewardAdapter|AtSplashAdapter|AtInterstitialAdapter|AtBannerAdapter|AtNativeAdapter|AtNativeSelfRenderView|ATAPI'
+    OTHER_LINE_SYMBOLS='FlameTKProvider|AtRewardAdapter|AtSplashAdapter|AtInterstitialAdapter|AtBannerAdapter|AtNativeAdapter|AtNativeSelfRenderView|AtNativeMaterialSnapshotBuilder|AtNativeSelfRenderRequestContext|ATAPI'
     OTHER_LINE_LABEL="TK/AnyThink"
     EXPECT_GLUE_SYMBOLS="FlameTBProvider TbRewardAdapter TbSplashAdapter TbInterstitialAdapter TbBannerAdapter TbNativeAdapter TbNativeSelfRenderView"
   else
@@ -118,7 +118,7 @@ if [ "$VARIANT" = "tb-static" ] || [ "$VARIANT" = "tk-static" ]; then
     XCFRAMEWORK_NAME="flame_sdk_ios.xcframework"
     OTHER_LINE_SYMBOLS='FlameTBProvider|TbRewardAdapter|TbSplashAdapter|TbInterstitialAdapter|TbBannerAdapter|TbNativeAdapter|TbNativeSelfRenderView|WindMill'
     OTHER_LINE_LABEL="TB/WindMill"
-    EXPECT_GLUE_SYMBOLS="FlameTKProvider AtRewardAdapter AtSplashAdapter AtInterstitialAdapter AtBannerAdapter AtNativeAdapter AtNativeSelfRenderView"
+    EXPECT_GLUE_SYMBOLS="FlameTKProvider AtRewardAdapter AtSplashAdapter AtInterstitialAdapter AtBannerAdapter AtNativeAdapter AtNativeSelfRenderView AtNativeMaterialSnapshotBuilder AtNativeSelfRenderRequestContext"
   fi
 
   OUTPUT_DIR="./build/${STATIC_SUBDIR}"
