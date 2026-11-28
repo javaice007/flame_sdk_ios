@@ -337,6 +337,12 @@ static NSInteger const kFlameAdBadgeTag = 20261128;
     return YES;
 }
 
+- (instancetype)initWithTestConfiguration {
+    return [self initWithSlots:nil offer:nil placementID:nil
+              rootViewController:nil renderDelegate:nil renderId:@"test"
+                boundRootTester:^BOOL(UIView *r){ return NO; }];
+}
+
 #pragma mark - R2-A-FIX Flame 受管关闭交互
 
 - (void)fl_installManagedCloseInteractionOnButton:(UIButton *)button inAdView:(ATNativeADView *)adView {

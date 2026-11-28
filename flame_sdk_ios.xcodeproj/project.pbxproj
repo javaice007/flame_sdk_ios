@@ -534,6 +534,7 @@
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "$(SRCROOT) $(SRCROOT)/flame_sdk_ios/adapter/tk";
+			FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/Pods/AnyThinkiOS/core/AnyThinkSDK.xcframework/ios-arm64_x86_64-simulator $(SRCROOT)/../local_pods/OpenSSL-Universal/OpenSSL.xcframework/ios-arm64_x86_64-simulator";
 			GCC_PREPROCESSOR_DEFINITIONS = " COCOAPODS=1";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.1.1;
@@ -557,6 +558,7 @@
 				);
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "$(SRCROOT) $(SRCROOT)/flame_sdk_ios/adapter/tk";
+			FRAMEWORK_SEARCH_PATHS = "$(SRCROOT)/Pods/AnyThinkiOS/core/AnyThinkSDK.xcframework/ios-arm64_x86_64-simulator $(SRCROOT)/../local_pods/OpenSSL-Universal/OpenSSL.xcframework/ios-arm64_x86_64-simulator";
 			GCC_PREPROCESSOR_DEFINITIONS = " COCOAPODS=1";
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.1.1;
