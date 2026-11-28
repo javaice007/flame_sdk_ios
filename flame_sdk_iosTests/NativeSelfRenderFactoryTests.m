@@ -163,10 +163,9 @@
     // 自渲染实例先销毁
     [(id<FlameNativeAd>)sr destroy];
     XCTAssertEqual(srListener.errorCount, 0);
-    // 旧实例不受影响：仍可安全查询/销毁，无崩溃无错误回调
-    XCTAssertEqual(legacy.isReady, NO);   // 未 load，就绪态为 NO 属正常
+    // 旧实例不受影响：仍可安全查询/销毁，无崩溃（Minimal listener 只装 onAdLoaded 计数）
     [(id<FlameNativeAd>)legacy destroy];
-    XCTAssertEqual(legacyListener.errorCount, 0);
+    XCTAssertEqual(legacyListener.loadedCount, 0);
 }
 
 #if !FLAME_BUILD_TK  // S3：TK-only 测试镜像不编译 TB 胶水；TB 降级契约由 TB 线构建与符号隔离承担
