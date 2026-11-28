@@ -6,6 +6,8 @@
 //
 
 #import "SelfRenderTestSupport.h"
+#import "flame_sdk_ios/ads/nativate/FlameNativeAdMaterial+Internal.h"
+#import "flame_sdk_ios/ads/nativate/FlameAdRevenueInfo+Internal.h"
 
 #pragma mark - FakeTakuNativeMaterial
 
@@ -38,6 +40,8 @@
 
 - (void)destroy {
     self.destroyCount += 1;
+    // 镜像生产 AtNativeAdapter.destroy → teardownRenderRound 恰一次
+    self.teardownRenderRoundCount += 1;
 }
 
 - (BOOL)prepareMaterial {
@@ -97,8 +101,17 @@
 }
 - (void)emitShow { [self.selfRenderSink selfRenderAdapterDidShowAd]; }
 - (void)emitClick { [self.selfRenderSink selfRenderAdapterDidClickAd]; }
-- (void)emitClose { [self.selfRenderSink selfRenderAdapterDidTapClose]; }
-- (void)emitUserClose { [self.selfRenderSink selfRenderAdapterUserCloseRequested]; }
+- (void)emitClose {
+    // 镜像生产顺序：适配器先 teardownRenderRound，再通知 sink（Impl 只做状态/回调）
+    self.teardownRenderRoundCount += 1;
+    _material = nil;
+    [self.selfRenderSink selfRenderAdapterDidTapClose];
+}
+- (void)emitUserClose {
+    self.teardownRenderRoundCount += 1;
+    _material = nil;
+    [self.selfRenderSink selfRenderAdapterUserCloseRequested];
+}
 - (void)emitVideoStart { [self.selfRenderSink selfRenderAdapterVideoStart]; }
 - (void)emitVideoEnd { [self.selfRenderSink selfRenderAdapterVideoEnd]; }
 - (void)emitDetailClosed { [self.selfRenderSink selfRenderAdapterDetailClosed]; }
@@ -165,86 +178,42 @@
 #pragma mark - 测试素材构造（内部 init 的 NSInvocation 封装）
 
 FlameNativeAdMaterial *SelfRenderTestMaterial(void) {
-    Class cls = NSClassFromString(@"FlameNativeAdMaterial");
-    SEL sel = NSSelectorFromString(@"initWithRenderType:title:desc:ctaText:advertiser:iconImage:iconUrl:mainImage:mainImageUrl:imageUrlList:mainImageSize:rating:source:hasVideo:videoAspectRatio:videoDuration:interactionType:logoUrl:networkFirmId:networkName:");
-    NSMethodSignature *sig = [cls instanceMethodSignatureForSelector:sel];
-    if (sig == nil) { NSLog(@"FATAL: FlameNativeAdMaterial internal init selector missing"); abort(); }
-    id obj = [cls alloc];
-    NSInvocation *inv = [NSInvocation invocationWithMethodSignature:sig];
-    [inv setSelector:sel];
-    [inv setTarget:obj];
-    NSInteger renderType = 1;
-    NSString *title = @"test-title";
-    NSString *desc = @"test-desc";
-    NSString *cta = @"test-cta";
-    NSString *advertiser = @"test-advertiser";
-    NSString *iconUrl = @"https://example.com/icon.png";
-    NSString *mainImageUrl = @"https://example.com/main.png";
-    NSArray *imageList = @[@"https://example.com/1.png", @"https://example.com/2.png"];
-    CGSize mainSize = CGSizeMake(640, 360);
-    NSNumber *rating = @4.5;
-    NSString *source = @"test-source";
-    BOOL hasVideo = NO;
-    CGFloat aspect = 0.0;
-    NSTimeInterval duration = 0.0;
-    NSInteger interaction = 2;
-    NSString *logoUrl = @"https://example.com/logo.png";
-    NSInteger firmId = 15;
-    NSString *firmName = @"CSJ";
-    [inv setArgument:&renderType atIndex:2];
-    [inv setArgument:&title atIndex:3];
-    [inv setArgument:&desc atIndex:4];
-    [inv setArgument:&cta atIndex:5];
-    [inv setArgument:&advertiser atIndex:6];
-    [inv setArgument:&iconUrl atIndex:7];
-    [inv setArgument:&mainImageUrl atIndex:9];
-    [inv setArgument:&imageList atIndex:10];
-    [inv setArgument:&mainSize atIndex:11];
-    [inv setArgument:&rating atIndex:12];
-    [inv setArgument:&source atIndex:13];
-    [inv setArgument:&hasVideo atIndex:14];
-    [inv setArgument:&aspect atIndex:15];
-    [inv setArgument:&duration atIndex:16];
-    [inv setArgument:&interaction atIndex:17];
-    [inv setArgument:&logoUrl atIndex:18];
-    [inv setArgument:&firmId atIndex:19];
-    [inv setArgument:&firmName atIndex:20];
-    [inv invoke];
-    id result = nil;
-    [inv getReturnValue:&result];
-    return result;
+    // S3：由 NSInvocation（20 参对齐脆弱，曾因槽位错位段错误击穿 xctest 宿主）
+    // 改为 Internal 头类型化直调，杜绝整类崩溃
+    return [[FlameNativeAdMaterial alloc]
+            initWithRenderType:1
+            title:@"test-title"
+            desc:@"test-desc"
+            ctaText:@"test-cta"
+            advertiser:@"test-advertiser"
+            iconImage:nil
+            iconUrl:@"https://example.com/icon.png"
+            mainImage:nil
+            mainImageUrl:@"https://example.com/main.png"
+            imageUrlList:@[@"https://example.com/1.png", @"https://example.com/2.png"]
+            mainImageSize:CGSizeMake(640, 360)
+            rating:@4.5
+            source:@"test-source"
+            hasVideo:NO
+            videoAspectRatio:0.0
+            videoDuration:0.0
+            interactionType:2
+            logoUrl:@"https://example.com/logo.png"
+            networkFirmId:15
+            networkName:@"CSJ"];
 }
 
-
 FlameAdRevenueInfo *SelfRenderTestRevenue(NSString *revenueString) {
-    Class cls = NSClassFromString(@"FlameAdRevenueInfo");
-    SEL sel = NSSelectorFromString(@"initWithPlacementId:networkFirmId:networkName:adFormat:impressionId:revenue:currency:precision:");
-    NSMethodSignature *sig = [cls instanceMethodSignatureForSelector:sel];
-    if (sig == nil) { NSLog(@"FATAL: FlameAdRevenueInfo internal init selector missing"); abort(); }
-    id obj = [cls alloc];
-    NSInvocation *inv = [NSInvocation invocationWithMethodSignature:sig];
-    [inv setSelector:sel];
-    [inv setTarget:obj];
-    NSString *placementId = @"flame-native-test";
-    NSInteger firmId = 15;
-    NSString *networkName = @"CSJ";
-    NSString *adFormat = @"Native";
-    NSString *impressionId = @"impression-1";
-    NSDecimalNumber *revenue = [NSDecimalNumber decimalNumberWithString:revenueString];
-    NSString *currency = @"CNY";
-    NSString *precision = @"exact";
-    [inv setArgument:&placementId atIndex:2];
-    [inv setArgument:&firmId atIndex:3];
-    [inv setArgument:&networkName atIndex:4];
-    [inv setArgument:&adFormat atIndex:5];
-    [inv setArgument:&impressionId atIndex:6];
-    [inv setArgument:&revenue atIndex:7];
-    [inv setArgument:&currency atIndex:8];
-    [inv setArgument:&precision atIndex:9];
-    [inv invoke];
-    id result = nil;
-    [inv getReturnValue:&result];
-    return result;
+    // S3：同上，类型化直调替换 NSInvocation
+    return [[FlameAdRevenueInfo alloc]
+            initWithPlacementId:@"flame-native-test"
+            networkFirmId:15
+            networkName:@"CSJ"
+            adFormat:@"Native"
+            impressionId:@"impression-1"
+            revenue:[NSDecimalNumber decimalNumberWithString:revenueString]
+            currency:@"CNY"
+            precision:@"exact"];
 }
 
 @end

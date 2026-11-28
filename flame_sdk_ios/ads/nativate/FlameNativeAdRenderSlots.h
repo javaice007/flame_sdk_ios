@@ -33,7 +33,10 @@ NS_ASSUME_NONNULL_BEGIN
  * - 平台 Logo 由 SDK 自行添加（6.2.95+），logoFrame 仅调整位置，不可隐藏。
  */
 NS_SWIFT_NAME(FlameNativeAdRenderSlots)
-@interface FlameNativeAdRenderSlots : NSObject
+/** S3：值对象语义——slots 可能被 SDK/宿主跨边界持有（快照/诊断/fake 采集），
+ *  统一提供 copy 语义（浅拷贝：字段皆为 UI 引用与值类型）。
+ */
+@interface FlameNativeAdRenderSlots : NSObject <NSCopying>
 
 /// 【必填】宿主展示容器：SDK 广告包装视图的挂载点（SDK 不清空其既有子视图）
 @property (nonatomic, weak, nullable) UIView *containerView;

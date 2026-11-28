@@ -91,6 +91,7 @@
     XCTAssertTrue([FlameMediationProviderAccess supportsSelfRenderNativeOn:tk]);
 }
 
+#if !FLAME_BUILD_TK  // S3：TK-only 测试镜像不编译 TB 胶水；TB 降级契约由 TB 线构建与符号隔离承担
 - (void)testCapabilityIsNoOnTBAfterInitialization {
     [self seedInitializedState];
     id tb = [self.registry providerForPlatformCode:@"tb"];
@@ -102,6 +103,7 @@
 
 #pragma mark - 工厂守卫
 
+#endif
 - (void)testFactoryBeforeInitializationReturnsNilAndReports14000 {
     FakeSelfRenderListener *listener = [[FakeSelfRenderListener alloc] init];
     id ad = [FlameSdk createSelfRenderNativeAdWithViewController:[[UIViewController alloc] init]
@@ -140,6 +142,7 @@
     XCTAssertEqual(listener.errorCount, 0);
 }
 
+#if !FLAME_BUILD_TK  // S3：TK-only 测试镜像不编译 TB 胶水；TB 降级契约由 TB 线构建与符号隔离承担
 - (void)testFactoryOnTBReturnsNilWithExactlyOne14003 {
     [self seedInitializedState];
     id tb = [self.registry providerForPlatformCode:@"tb"];
@@ -156,6 +159,7 @@
 
 #pragma mark - 旧宿主 Listener 兼容
 
+#endif
 - (void)testLegacyListenerWithoutOptionalMethodsWorks {
     [self seedInitializedState];
     id tk = [self.registry providerForPlatformCode:@"tk"];

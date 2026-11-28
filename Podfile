@@ -54,9 +54,11 @@ target 'flame_sdk_ios' do
   # 防止 WindMill 9.4MB 静态合并污染 flame_sdk_ios.framework binary。
   pod 'ToBid-iOS', '5.10.3'
 
-  target 'flame_sdk_iosTests' do
-    # Pods for testing
-  end
+  # S3：测试目标不继承 Pods 静态依赖——Pods 代码已在 flame 框架二进制内静态吸收，
+  # 测试 bundle 再链接一份会导致 WindMillSDK Swift 类跨镜像重复定义，
+  # xctest 宿主在 autorelease pool 排空时 over-release 段错误（exit 65 真因）。
+  # 测试经 <flame_sdk_ios/flame_sdk_ios.h> 伞头文件使用公开 API，符号由框架镜像解析。
+  # 运行时框架（AnyThinkSDK/OpenSSL）由测试目标的 [S3] Embed runtime frameworks 阶段拷入。
 end
 
 post_install do |installer|

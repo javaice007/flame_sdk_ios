@@ -969,7 +969,16 @@
     NSNumber *revRaw = extra[kATADDelegateExtraPublisherRevenueKey];
     NSDecimalNumber *revenue = nil;
     if ([revRaw isKindOfClass:[NSNumber class]]) {
-        revenue = [NSDecimalNumber decimalNumberWithDecimal:revRaw.decimalValue];
+        // S3 收益治理：异常数值（NaN/Inf/负值）一律按"缺失"处理并告警，
+        // 不进入公开收益回调（缺失收益与真实零收益可区分：revenue=nil vs 0）
+        double dv = revRaw.doubleValue;
+        if (isnan(dv) || isinf(dv)) {
+            [FlameLogger w:@"[AtNativeAdapter] revenue dropped: NaN/Infinity from publisher_revenue"];
+        } else if (dv < 0.0) {
+            [FlameLogger w:[NSString stringWithFormat:@"[AtNativeAdapter] revenue dropped: negative publisher_revenue %f", dv]];
+        } else {
+            revenue = [NSDecimalNumber decimalNumberWithDecimal:revRaw.decimalValue];
+        }
     }
     NSString *networkName = nil;
     if ([extra[kATADDelegateExtraNetworkNameKey] isKindOfClass:[NSString class]]) {

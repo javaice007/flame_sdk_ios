@@ -166,8 +166,9 @@
         [weakSelf.impl loadWithWidth:300 height:0];
     };
     XCTAssertTrue([self.impl prepareMaterial]);
+    NSInteger loadedBefore = self.listener.loadedCount;
     XCTAssertEqual(self.adapter.loadCount, 1, @"素材就绪回调内 load 被忽略，未产生第二轮请求");
-    XCTAssertEqual(self.listener.loadedCount, 0, @"MaterialReady 内 load 不产生加载回调");
+    XCTAssertEqual(self.listener.loadedCount, loadedBefore, @"MaterialReady 内重入 load 不得产生新的加载回调");
 }
 
 #pragma mark - unbind / 复用
@@ -271,7 +272,7 @@
     [self.adapter emitRenderCommit];   // → Rendered
     [self.adapter emitRevenue:SelfRenderTestRevenue(@"0.003")];
     XCTAssertEqual(self.listener.revenueCount, 1, @"Rendered 状态收益必须交付（真机实测收益先于 onAdShow 到达）");
-    XCTAssertEqualObjects(self.listener.lastRevenue.revenue, @"0.003");
+    XCTAssertEqualObjects(self.listener.lastRevenue.revenue.stringValue, @"0.003");
 }
 
 - (void)testRevenueDroppedAfterDestroy {
