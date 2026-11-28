@@ -51,6 +51,8 @@
 #import "FlameSplashAdImpl.h"
 #import "FlameBannerAdImpl.h"
 #import "FlameNativeAdImpl.h"
+#import "FlameNativeAdImpl+Internal.h"
+#import "FlameNativeSelfRenderAdapterProtocol.h"
 
 // SDK初始化状态枚举
 typedef NS_ENUM(NSInteger, FlameSDKInitState) {
@@ -839,6 +841,85 @@ typedef NS_ENUM(NSInteger, FlameSDKInitState) {
     }
 
     return [[FlameNativeAdImpl alloc] initWithViewController:viewController placementId:pId listener:listener adapter:nativeAdapter];
+}
+
+#pragma mark - 宿主自渲染原生广告（IOS-NATIVE-S1）
+
++ (BOOL)isSelfRenderNativeSupported {
+    id<FlameMediationProvider> provider = [[FlameMediationRouter sharedRouter] currentProvider];
+    if (provider == nil) {
+        return NO;
+    }
+    if (![provider respondsToSelector:@selector(supportsSelfRenderNative)]) {
+        return NO;
+    }
+    return [provider supportsSelfRenderNative];
+}
+
++ (nullable id<FlameSelfRenderNativeAd>)createSelfRenderNativeAdWithViewController:(UIViewController *)viewController
+                                                                      placementId:(NSString *)placementId
+                                                                         listener:(id<FlameNativeListener>)listener {
+    // 0. 初始化状态检查
+    if (![self isInitialized]) {
+        [FlameLogger e:@"Create SelfRenderNativeAd Failed: SDK not initialized"];
+        if (listener && [listener respondsToSelector:@selector(onAdError:desc:)]) {
+            [listener onAdError:ERROR_CODE_NOT_INIT desc:@"SDK not initialized, please call initWithAppId:appKey: first"];
+        }
+        return nil;
+    }
+
+    // 1. 获取下游 pId（Flame 广告位 -> Taku 广告位映射）
+    NSString *pId = [[FlameConfigManager sharedInstance] getPId:placementId];
+    if (pId == nil || pId.length == 0) {
+        [FlameLogger e:[NSString stringWithFormat:@"Create SelfRenderNativeAd Failed: Invalid placementId=%@", placementId]];
+        if (listener && [listener respondsToSelector:@selector(onAdError:desc:)]) {
+            [listener onAdError:ERROR_CODE_INVALID_AD_PLACEMENT
+                           desc:[NSString stringWithFormat:@"Invalid placement ID: %@", placementId]];
+        }
+        return nil;
+    }
+
+    // 2. 当前 Provider
+    id<FlameMediationProvider> currentProvider = [[FlameMediationRouter sharedRouter] currentProvider];
+    if (!currentProvider) {
+        [FlameLogger e:@"Create SelfRenderNativeAd Failed: No active provider (Router has no currentProvider)"];
+        if (listener && [listener respondsToSelector:@selector(onAdError:desc:)]) {
+            [listener onAdError:ERROR_CODE_UNSUPPORTED_PLATFORM desc:@"No active mediation provider"];
+        }
+        return nil;
+    }
+
+    // 3. 能力校验（构建线能力，非填充能力）
+    if (![currentProvider respondsToSelector:@selector(supportsSelfRenderNative)] ||
+        ![currentProvider supportsSelfRenderNative]) {
+        [FlameLogger e:@"Create SelfRenderNativeAd Failed: current mediation line does not support host self-render native ads"];
+        if (listener && [listener respondsToSelector:@selector(onAdError:desc:)]) {
+            [listener onAdError:ERROR_CODE_UNSUPPORTED_PLATFORM
+                           desc:@"Current mediation platform does not support host self-render native ads"];
+        }
+        return nil;
+    }
+
+    // 4. Provider 创建自渲染适配器（TB 返回 nil，不创建任何 ToBid 对象）
+    id<FlameNativeSelfRenderAdapterProtocol> nativeAdapter = [currentProvider createSelfRenderNativeAdapterWithFlamePlacementId:placementId
+                                                                                                                  placementId:pId
+                                                                                                              viewController:viewController
+                                                                                                                     listener:listener];
+    if (!nativeAdapter) {
+        [FlameLogger e:@"Create SelfRenderNativeAd Failed: Provider failed to create self-render native adapter"];
+        if (listener && [listener respondsToSelector:@selector(onAdError:desc:)]) {
+            [listener onAdError:ERROR_CODE_UNSUPPORTED_PLATFORM
+                           desc:@"Provider failed to create self-render native adapter"];
+        }
+        return nil;
+    }
+
+    // 5. 包装（自渲染模式 Impl：状态机 + 事件归集 + 主线程派发）
+    return [[FlameNativeAdImpl alloc] initWithViewController:viewController
+                                          flamePlacementId:placementId
+                                               placementId:pId
+                                                  listener:listener
+                                                   adapter:nativeAdapter];
 }
 
 @end

@@ -19,6 +19,7 @@
 #import "FlameBannerAd.h"
 #import "FlameNativeAdapterProtocol.h"
 #import "FlameNativeAd.h"
+#import "FlameNativeSelfRenderAdapterProtocol.h"
 
 /**
  * 聚合平台提供商协议
@@ -85,5 +86,24 @@
 - (id<FlameNativeAdapterProtocol>)createNativeAdapterWithViewController:(UIViewController *)viewController
                                                           placementId:(NSString *)placementId
                                                                 listener:(id<FlameNativeListener>)listener;
+
+@optional
+
+/**
+ * 当前 Provider 是否支持宿主自渲染原生广告（IOS-NATIVE-S1）。
+ * 仅表示"当前 SDK 构建线（pt）具备该能力"，不保证任何广告位具备真实
+ * 自渲染填充能力（填充取决于后台广告位配置）。未实现时默认 NO。
+ */
+- (BOOL)supportsSelfRenderNative;
+
+/**
+ * 创建宿主自渲染原生适配器（IOS-NATIVE-S1）。
+ * TB 实现：返回 nil（不创建任何 ToBid 对象、不发起请求），
+ * 14003 由 FlameSdk 统一回调（恰好一次）。
+ */
+- (nullable id<FlameNativeSelfRenderAdapterProtocol>)createSelfRenderNativeAdapterWithFlamePlacementId:(NSString *)flamePlacementId
+                                                                                          placementId:(NSString *)placementId
+                                                                                      viewController:(UIViewController *)viewController
+                                                                                             listener:(id<FlameNativeListener>)listener;
 
 @end

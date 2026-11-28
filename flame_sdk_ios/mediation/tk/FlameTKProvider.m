@@ -72,10 +72,15 @@ static NSString * const kFlamePlatformTK = @"tk";
         return;
     }
 
-    // 日志开关 默认开启
+    // D8（IOS-NATIVE-S1）：官方要求 setLogEnabled 仅用于集成调试且禁止带入 Release 包，
+    // integrationChecking 仅建议测试阶段使用。改为仅 Debug 构建启用；
+    // 行为变化仅限 Release 包不再输出 Taku 调试日志/执行集成检测（无宿主回调语义变化）。
+#if DEBUG
     [ATAPI setLogEnabled:YES];
-    // 检测集成环境（仅建议在测试阶段使用）
     [ATAPI integrationChecking];
+#else
+    [FlameLogger i:@"FlameTKProvider: Taku debug logging/integrationChecking skipped in Release build"];
+#endif
 
     // 初始化 TopOn SDK
     NSError *error = nil;
@@ -150,6 +155,23 @@ static NSString * const kFlamePlatformTK = @"tk";
     AtNativeAdapter *adapter = [[AtNativeAdapter alloc] initWithViewController:viewController
                                                                  atPlacementId:placementId
                                                                       listener:listener];
+    return adapter;
+}
+
+#pragma mark - 宿主自渲染能力（IOS-NATIVE-S1）
+
+- (BOOL)supportsSelfRenderNative {
+    return YES;
+}
+
+- (nullable id<FlameNativeSelfRenderAdapterProtocol>)createSelfRenderNativeAdapterWithFlamePlacementId:(NSString *)flamePlacementId
+                                                                                          placementId:(NSString *)placementId
+                                                                                      viewController:(UIViewController *)viewController
+                                                                                             listener:(id<FlameNativeListener>)listener {
+    AtNativeAdapter *adapter = [[AtNativeAdapter alloc] initWithViewController:viewController
+                                                                 atPlacementId:placementId
+                                                                      listener:listener];
+    adapter.flamePlacementId = flamePlacementId;
     return adapter;
 }
 

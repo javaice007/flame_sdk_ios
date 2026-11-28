@@ -142,5 +142,21 @@ static NSString * const kFlamePlatformTB = @"tb";
     return adapter;
 }
 
+#pragma mark - 宿主自渲染能力（IOS-NATIVE-S1，D3：明确不支持）
+
+- (BOOL)supportsSelfRenderNative {
+    return NO;
+}
+
+// D3：不创建任何 ToBid 对象、不发起请求；返回 nil，
+// 14003 由 FlameSdk 统一回调（恰好一次）。
+- (nullable id<FlameNativeSelfRenderAdapterProtocol>)createSelfRenderNativeAdapterWithFlamePlacementId:(NSString *)flamePlacementId
+                                                                                          placementId:(NSString *)placementId
+                                                                                      viewController:(UIViewController *)viewController
+                                                                                             listener:(id<FlameNativeListener>)listener {
+    [FlameLogger i:@"FlameTBProvider: host self-render native is not supported on the ToBid line (returns nil; FlameSdk reports 14003)"];
+    return nil;
+}
+
 @end
 

@@ -8,11 +8,28 @@
 // TK 平台源码宏隔离：TB 构建变体下整个文件置空，避免编译期 import AnyThink/TopOn
 #import "AtNativeAdapter.h"
 #import "AtNativeSelfRenderView.h"
+#import "AtNativeMaterialSnapshotBuilder.h"
+#import "AtNativeSelfRenderRequestContext.h"
 #import "FlameErrorCode.h"
 #import "FlameLogger.h"
+#import "FlameAdRevenueInfo+Internal.h"
 
 
-@implementation AtNativeAdapter
+@implementation AtNativeAdapter {
+    // ---- IOS-NATIVE-S1 自渲染模式状态 ----
+    BOOL _selfRenderMode;                     // 经自渲染工厂创建时为 YES
+    BOOL _destroyed;                          // 销毁守卫（D2 同构）
+    ATNativeAdOffer *_heldOffer;              // 已消费未渲染的 Offer（强持有）
+    AtNativeSelfRenderRequestContext *_materialSourceContext; // 产出当前素材的请求上下文（收益归属锚点）
+    AtNativeSelfRenderRequestContext *_currentContext;        // 当前请求轮次
+    NSMutableArray<AtNativeSelfRenderRequestContext *> *_drainingContexts; // 已失效等待排水的上下文
+    // ---- D2 旧路径资源加固 ----
+    ATNativeADView *_activeNativeADView;      // 当前展示用的 Taku 广告视图（destroyNative 归属锚点）
+    BOOL _nativeViewDestroyed;                // destroyNative 幂等
+}
+
+@synthesize selfRenderSink = _selfRenderSink;
+@synthesize material = _material;
 
 - (instancetype)initWithViewController:(UIViewController *)viewController
                          atPlacementId:(NSString *)atPlacementId
@@ -24,6 +41,9 @@
         _listener = listener;
         _renderType = FlameNativeRenderTypeSelfRender;
         _localExtra = [[NSMutableDictionary alloc] init];
+        _selfRenderMode = NO;
+        _destroyed = NO;
+        _drainingContexts = [NSMutableArray array];
     }
     return self;
 }
@@ -77,6 +97,19 @@
     [FlameLogger i:@"[AtNativeAdapter] Set kATNativeAdSizeToFitKey = YES"];
 
     // 6. load ad
+    if (_selfRenderMode) {
+        // 自渲染路径：每轮 load 一个独立请求上下文作为 load delegate，
+        // 归属在创建时绑定（迟到回调随上下文失效被丢弃）
+        [self invalidateCurrentContextWithReason:@"new load round"];
+        _currentContext = [[AtNativeSelfRenderRequestContext alloc] initWithGeneration:0
+                                                                                   owner:self
+                                                                                    sink:self.selfRenderSink];
+        [_drainingContexts addObject:_currentContext];
+        [[ATAdManager sharedManager] loadADWithPlacementID:self.atPlacementId
+                                                     extra:self.localExtra
+                                                  delegate:_currentContext];
+        return;
+    }
     [[ATAdManager sharedManager] loadADWithPlacementID:self.atPlacementId extra:self.localExtra delegate:self];
 }
 
@@ -111,7 +144,7 @@
         if (!offer) {
             [FlameLogger e:@"[AtNativeAdapter] Failed to get native offer on show"];
             if ([self.listener respondsToSelector:@selector(onAdError:desc:)]) {
-                [self.listener onAdError:@"NO_OFFER" desc:@"Failed to get offer when showing"];
+                [self.listener onAdError:ERROR_CODE_NO_OFFER desc:@"Failed to get offer when showing"];
             }
             return;
         }
@@ -245,6 +278,9 @@
                                                                         currentOffer:offer
                                                                          placementID:self.atPlacementId];
         nativeADView.translatesAutoresizingMaskIntoConstraints = YES;
+        // D2 加固：记录当前 Taku 广告视图（destroyNative 幂等锚点 + 回调归属校验）
+        _activeNativeADView = nativeADView;
+        _nativeViewDestroyed = NO;
 
         if (isExpressAd) {
             [offer rendererWithConfiguration:config selfRenderView:nil nativeADView:nativeADView];
@@ -462,6 +498,87 @@
                     NSStringFromCGRect(subview.frame)]];
 }
 
+#pragma mark - FlameNativeSelfRenderAdapterProtocol
+
+- (FlameNativeAdMaterial *)material {
+    return _material;
+}
+
+- (BOOL)prepareMaterial {
+    if (_destroyed) {
+        [FlameLogger w:@"[AtNativeAdapter] prepareMaterial ignored: destroyed"];
+        return NO;
+    }
+    if (_material != nil) {
+        [self notifySelfRenderFailure:ERROR_CODE_INVALID_STATE
+                                 desc:@"prepareMaterial: a material is already held"];
+        return NO;
+    }
+    // 消费恰好一条广告位缓存（此后不可归还）
+    ATNativeAdOffer *offer = [[ATAdManager sharedManager] getNativeAdOfferWithPlacementID:self.atPlacementId
+                                                                                    scene:@"default_scene"];
+    if (offer == nil) {
+        [self notifySelfRenderFailure:ERROR_CODE_NO_OFFER
+                                 desc:@"prepareMaterial: no consumable offer in placement cache"];
+        return NO;
+    }
+
+    // 严格自渲染：模板/未知渲染类型一律拒绝并释放 Offer（不静默切换，不自动取下一条）
+    id<ATNativeMaterialProtocol> nativeAd = offer.nativeAd;
+    ATNativeAdRenderType renderType = nativeAd.nativeAdRenderType;
+    BOOL isExpress = nativeAd.isExpressAd || renderType == ATNativeAdRenderExpress;
+    BOOL isSelfRenderKnown = (renderType == ATNativeAdRenderSelfRender) && !nativeAd.isExpressAd;
+    if (isExpress || !isSelfRenderKnown) {
+        [FlameLogger e:[NSString stringWithFormat:@"[AtNativeAdapter] offer rejected: strict self-render policy "
+                           "(nativeAdRenderType=%ld, isExpressAd=%d)", (long)renderType, nativeAd.isExpressAd]];
+        [self releaseHeldOffer:offer];
+        [self notifySelfRenderFailure:ERROR_CODE_RENDER_TYPE_MISMATCH
+                                 desc:@"offer is not a self-render material (express or unknown render type); "
+                                      @"offer released, no fallback"];
+        return NO;
+    }
+
+    // 素材快照（纯映射；nil 视为无有效素材）
+    NSString *firmName = nil;
+    if ([offer.adOfferInfo[@"network_name"] isKindOfClass:[NSString class]]) {
+        firmName = offer.adOfferInfo[@"network_name"];
+    }
+    FlameNativeAdMaterial *snapshot = [AtNativeMaterialSnapshotBuilder snapshotFromMaterial:nativeAd
+                                                                                     firmId:(NSInteger)offer.networkFirmID
+                                                                                   firmName:firmName];
+    if (snapshot == nil) {
+        [self releaseHeldOffer:offer];
+        [self notifySelfRenderFailure:ERROR_CODE_NO_MATERIAL
+                                 desc:@"prepareMaterial: material snapshot could not be built"];
+        return NO;
+    }
+
+    _heldOffer = offer;
+    _materialSourceContext = _currentContext;
+    _material = snapshot;
+    [FlameLogger i:[NSString stringWithFormat:@"[AtNativeAdapter] material prepared: firmId=%ld title-holder=%@ multiImages=%lu",
+                    (long)offer.networkFirmID, snapshot.title != nil ? @"YES" : @"NO",
+                    (unsigned long)snapshot.imageUrlList.count]];
+    return YES;
+}
+
+- (void)unbindMaterial {
+    _heldOffer = nil;
+    _materialSourceContext = nil;
+    _material = nil;
+    [FlameLogger i:@"[AtNativeAdapter] unbindMaterial: held offer and snapshot released"];
+}
+
+- (void)releaseHeldOffer:(ATNativeAdOffer *)offer {
+    // SDK 无 Offer 归还缓存接口：未渲染 Offer 只能作废（释放强引用）
+    (void)offer;
+}
+
+- (void)notifySelfRenderFailure:(NSString *)code desc:(NSString *)desc {
+    [FlameLogger e:[NSString stringWithFormat:@"[AtNativeAdapter] self-render failure: code=%@ desc=%@", code, desc]];
+    [self.selfRenderSink selfRenderAdapterDidFailWithCode:code desc:desc];
+}
+
 - (void)setRenderType:(FlameNativeRenderType)renderType {
     _renderType = renderType;
 }
@@ -479,6 +596,28 @@
     }
 
     _requestedAdSize = CGSizeZero;
+
+    // D2 加固（不改变宿主回调语义）：按 SDK 生命周期要求释放原生广告视图资源，
+    // destroyNative 幂等（原实现未调用 destroyNative，资源由 SDK 内部滞留）
+    if (_activeNativeADView != nil && !_nativeViewDestroyed) {
+        [_activeNativeADView destroyNative];
+        _nativeViewDestroyed = YES;
+        [FlameLogger i:@"[AtNativeAdapter] destroyNative called once on the active native AD view"];
+    }
+    _activeNativeADView = nil;
+
+    // IOS-NATIVE-S1：自渲染状态清理 + 请求上下文失效
+    _selfRenderMode = NO;
+    _heldOffer = nil;
+    _materialSourceContext = nil;
+    _material = nil;
+    self.selfRenderSink = nil;
+    _destroyed = YES;
+    for (AtNativeSelfRenderRequestContext *context in [_drainingContexts copy]) {
+        [context invalidate];
+    }
+    [_drainingContexts removeAllObjects];
+    _currentContext = nil;
 
     // 3. 注意：TopOn 内部通常由 AdManager 管理，
     // 如果有特定的 Release 接口可在此调用，通常置空引用即可。
@@ -508,18 +647,27 @@
 }
 
 - (void)didClickNativeAdInAdView:(nonnull ATNativeADView *)adView placementID:(nonnull NSString *)placementID extra:(nonnull NSDictionary *)extra {
+    if (![self isOwnAdView:adView]) {
+        return;
+    }
     if ([self.listener respondsToSelector:@selector(onAdClicked)]) {
         [self.listener onAdClicked];
     }
 }
 
 - (void)didShowNativeAdInAdView:(nonnull ATNativeADView *)adView placementID:(nonnull NSString *)placementID extra:(nonnull NSDictionary *)extra {
+    if (![self isOwnAdView:adView]) {
+        return;
+    }
     if ([self.listener respondsToSelector:@selector(onAdShow)]) {
         [self.listener onAdShow];
     }
 }
 
 - (void)didEndPlayingVideoInAdView:(ATNativeADView *)adView placementID:(NSString *)placementID extra:(NSDictionary *)extra {
+    if (![self isOwnAdView:adView]) {
+        return;
+    }
     if ([self.listener respondsToSelector:@selector(onAdClosed)]) {
         [self.listener onAdClosed];
     }
@@ -529,6 +677,9 @@
 - (void)didCloseDetailInAdView:(ATNativeADView *)adView
                    placementID:(NSString *)placementID
                          extra:(NSDictionary *)extra{
+    if (![self isOwnAdView:adView]) {
+        return;
+    }
     [FlameLogger i:@"[AtNativeAdapter] Detail page closed"];
 
     if ([self.listener respondsToSelector:@selector(onAdClosed)]) {
@@ -544,6 +695,9 @@
 - (void)didTapCloseButtonInAdView:(ATNativeADView *)adView
                        placementID:(NSString *)placementID
                              extra:(NSDictionary *)extra {
+    if (![self isOwnAdView:adView]) {
+        return;
+    }
     [FlameLogger i:@"[AtNativeAdapter] Close button tapped"];
 
     // 触发关闭回调
@@ -555,5 +709,122 @@
     [self remove];
 }
 
+#pragma mark - D2: adView ownership check
+
+- (BOOL)isOwnAdView:(ATNativeADView *)adView {
+    if (_destroyed) {
+        return NO;
+    }
+    if (adView == nil || _activeNativeADView == nil) {
+        return NO;
+    }
+    if (adView == _activeNativeADView) {
+        return YES;
+    }
+    // embededAdView 可能与创建对象不同指针：两者都视为本实例视图
+    ATNativeADView *embedded = [_activeNativeADView embededAdView];
+    if (embedded != nil && adView == embedded) {
+        return YES;
+    }
+    [FlameLogger w:@"[AtNativeAdapter] dropped a foreign adView callback (ownership guard)"];
+    return NO;
+}
+
+#pragma mark - 自渲染请求上下文管理
+
+- (void)invalidateCurrentContextWithReason:(NSString *)reason {
+    if (_currentContext == nil) {
+        return;
+    }
+    [_currentContext invalidate];
+    [FlameLogger i:[NSString stringWithFormat:@"[AtNativeAdapter] request context invalidated: %@", reason]];
+    // 保留在 _drainingContexts 中等待 SDK 迟到回调触发排水；容量有界（每次 load / destroy 时全量排水）
+}
+
+#pragma mark - 自渲染请求上下文回调入口
+
+- (void)adapterDrainContext:(AtNativeSelfRenderRequestContext *)context {
+    if (context == nil) {
+        return;
+    }
+    [_drainingContexts removeObject:context];
+}
+
+- (void)adapterContext:(AtNativeSelfRenderRequestContext *)context didFinishLoadingADWithPlacementID:(NSString *)placementID {
+    if (context != _currentContext) {
+        [FlameLogger w:@"[AtNativeAdapter] load-success from a superseded context dropped"];
+        [_drainingContexts removeObject:context];
+        return;
+    }
+    [self.selfRenderSink selfRenderAdapterDidLoad];
+}
+
+- (void)adapterContext:(AtNativeSelfRenderRequestContext *)context didFailToLoadADWithPlacementID:(NSString *)placementID error:(NSError *)error {
+    if (context != _currentContext) {
+        [FlameLogger w:@"[AtNativeAdapter] load-failure from a superseded context dropped"];
+        [_drainingContexts removeObject:context];
+        return;
+    }
+    NSString *code = [NSString stringWithFormat:@"%ld", (long)error.code];
+    [self.selfRenderSink selfRenderAdapterDidFailWithCode:code
+                                                     desc:error.localizedDescription ?: @"native load failed"];
+}
+
+- (void)adapterContext:(AtNativeSelfRenderRequestContext *)context revenueForPlacementID:(NSString *)placementID extra:(NSDictionary *)extra {
+    // 收益归属契约（41 报告 §收益归属）：
+    // - 仅当该上下文正是产出当前素材的那一轮（materialSourceContext）时才接受；
+    // - 其余（过期轮次/其他实例）一律丢弃并记日志，不做"猜测归属"。
+    if (context == nil || context != _materialSourceContext) {
+        [FlameLogger w:[NSString stringWithFormat:@"[AtNativeAdapter] revenue dropped by attribution contract "
+                            "(context match=%@, destroyed=%d)",
+                            context == _materialSourceContext ? @"YES" : @"NO", _destroyed]];
+        return;
+    }
+    if (_destroyed) {
+        return;
+    }
+    FlameAdRevenueInfo *info = [self buildRevenueInfoFromPlacementID:placementID extra:extra];
+    if (info == nil) {
+        return;
+    }
+    [self.selfRenderSink selfRenderAdapterRevenueDidArrive:info];
+}
+
+- (nullable FlameAdRevenueInfo *)buildRevenueInfoFromPlacementID:(NSString *)placementID extra:(NSDictionary *)extra {
+    if (extra == nil || placementID.length == 0) {
+        return nil;
+    }
+    NSString *flameId = self.flamePlacementId ?: @"";
+    NSNumber *revRaw = extra[kATADDelegateExtraPublisherRevenueKey];
+    NSDecimalNumber *revenue = nil;
+    if ([revRaw isKindOfClass:[NSNumber class]]) {
+        revenue = [NSDecimalNumber decimalNumberWithDecimal:revRaw.decimalValue];
+    }
+    NSString *networkName = nil;
+    if ([extra[kATADDelegateExtraNetworkNameKey] isKindOfClass:[NSString class]]) {
+        networkName = extra[kATADDelegateExtraNetworkNameKey];
+    }
+    NSString *adFormat = nil;
+    if ([extra[kATADDelegateExtraFormatKey] isKindOfClass:[NSString class]]) {
+        adFormat = extra[kATADDelegateExtraFormatKey];
+    }
+    return [[FlameAdRevenueInfo alloc] initWithPlacementId:flameId
+                                             networkFirmId:(NSInteger)[extra[kATADDelegateExtraNetworkFirmIdKey] integerValue]
+                                                networkName:networkName
+                                                   adFormat:adFormat ?: @"Native"
+                                               impressionId:[extra[kATADDelegateExtraIDKey] isKindOfClass:[NSString class]] ? extra[kATADDelegateExtraIDKey] : nil
+                                                  revenue:revenue
+                                                 currency:[extra[kATADDelegateExtraCurrencyKey] isKindOfClass:[NSString class]] ? extra[kATADDelegateExtraCurrencyKey] : nil
+                                                precision:[extra[kATADDelegateExtraPrecisionKey] isKindOfClass:[NSString class]] ? extra[kATADDelegateExtraPrecisionKey] : nil];
+}
+
+- (void)dealloc {
+    for (AtNativeSelfRenderRequestContext *context in [_drainingContexts copy]) {
+        [context invalidate];
+    }
+    [_drainingContexts removeAllObjects];
+}
+
 @end
+
 
