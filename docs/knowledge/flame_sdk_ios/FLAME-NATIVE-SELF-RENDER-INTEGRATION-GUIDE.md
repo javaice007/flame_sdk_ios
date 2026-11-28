@@ -45,3 +45,10 @@ BOOL supported = [FlameSdk isSelfRenderNativeSupported]; // TK=YES；TB=NO(14003
 - 部分网络媒体创意可能"已曝光但媒体内容未投递"（白屏），宿主可探针降级；
 - 酷盈摇动提示/KS 奖励弹窗为网络受管组件，横版紧凑布局需预留动态空间；
 - 12 事件权威矩阵见 46 号报告附录。
+
+## 8. 广告源支持范围（2026-11-29 S4 口径）
+
+**已真机验证**：Taku ADX、快手 KS（多轮真机验收：加载/曝光/点击/关闭/收益全链路）。
+**同路径未单独验证**：其余广告源（优量汇 GDT、百度、穿山甲 CSJ、GroMore、美数、ZY、Funlink、倍孜、Sigmob、AdGain、FSUnion）走 Taku 官方自渲染 adapter 路径，与已验证两源同构，**但本版本未逐源真机验证**（NOT_RUN，按实际投放/客户反馈开展针对性验证）。
+**已知限制**（详见厂商单与发布风险说明）：KS 视频开始/结束事件未回调（CALLBACK_NOT_RECEIVED）；KS 奖励弹窗、酷盈摇条横版为 PARTIAL。
+逐源状态详单：TAKU-NATIVE-SELF-RENDER-COMPATIBILITY-MATRIX.md。
