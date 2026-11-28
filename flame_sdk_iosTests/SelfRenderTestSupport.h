@@ -28,6 +28,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, weak, nullable) id<FlameNativeSelfRenderEventSink> selfRenderSink;
 @property (nonatomic, strong, readonly, nullable) FlameNativeAdMaterial *material;
 - (BOOL)prepareMaterial;
+- (BOOL)bindMaterialWithSlots:(FlameNativeAdRenderSlots *)slots;
 - (void)unbindMaterial;
 @end
 
@@ -35,6 +36,15 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)selfRenderAdapterDidLoad;
 - (void)selfRenderAdapterDidFailWithCode:(NSString *)code desc:(NSString *)desc;
 - (void)selfRenderAdapterRevenueDidArrive:(FlameAdRevenueInfo *)revenue;
+- (void)selfRenderAdapterRenderDidCommit;
+- (void)selfRenderAdapterRenderDidFailTerminalWithCode:(NSString *)code desc:(NSString *)desc;
+- (void)selfRenderAdapterRenderDidFailRecoverableWithCode:(NSString *)code desc:(NSString *)desc;
+- (void)selfRenderAdapterDidShowAd;
+- (void)selfRenderAdapterDidClickAd;
+- (void)selfRenderAdapterDidTapClose;
+- (void)selfRenderAdapterVideoStart;
+- (void)selfRenderAdapterVideoEnd;
+- (void)selfRenderAdapterDetailClosed;
 @end
 
 @interface FlameNativeAdImpl : NSObject
@@ -56,6 +66,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)remove;
 - (void)destroy;
 - (BOOL)prepareMaterial;
+- (BOOL)bindMaterialWithSlots:(FlameNativeAdRenderSlots *)slots;
 - (void)unbindMaterial;
 - (nullable FlameNativeAdMaterial *)material;
 @end
@@ -145,12 +156,26 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, assign) NSInteger prepareCount;
 @property (nonatomic, assign) NSInteger unbindCount;
 @property (nonatomic, assign) NSInteger destroyCount;
+@property (nonatomic, assign) NSInteger bindCount;
+@property (nonatomic, assign) NSInteger teardownRenderRoundCount;
+@property (nonatomic, copy, nullable) FlameNativeAdRenderSlots *lastSlots;
+@property (nonatomic, copy, nullable) NSString *bindFailureCode;        // 非 nil = bind 返回 NO
+@property (nonatomic, assign) BOOL bindTerminalFailure;                  // B 类
 @property (nonatomic, strong, nullable) FlameNativeAdMaterial *materialToReturn;
 @property (nonatomic, copy, nullable) NSString *prepareFailureCode;
 @property (nonatomic, copy, nullable) NSString *prepareFailureDesc;
 - (void)emitDidLoad;
 - (void)emitLoadFailureWithCode:(NSString *)code desc:(NSString *)desc;
 - (void)emitRevenue:(FlameAdRevenueInfo *)revenue;
+- (void)emitRenderCommit;
+- (void)emitRenderFailRecoverableWithCode:(NSString *)code desc:(NSString *)desc;
+- (void)emitRenderFailTerminalWithCode:(NSString *)code desc:(NSString *)desc;
+- (void)emitShow;
+- (void)emitClick;
+- (void)emitClose;
+- (void)emitVideoStart;
+- (void)emitVideoEnd;
+- (void)emitDetailClosed;
 @end
 
 // —— 伪宿主 Listener（记录事件 + 线程） ——

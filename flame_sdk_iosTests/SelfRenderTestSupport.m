@@ -54,8 +54,25 @@
     return YES;
 }
 
+- (BOOL)bindMaterialWithSlots:(FlameNativeAdRenderSlots *)slots {
+    self.bindCount += 1;
+    self.lastSlots = slots;
+    if (self.bindFailureCode != nil) {
+        if (self.bindTerminalFailure) {
+            _material = nil;
+            [self.selfRenderSink selfRenderAdapterRenderDidFailTerminalWithCode:self.bindFailureCode desc:@"fake terminal bind failure"];
+        } else {
+            [self.selfRenderSink selfRenderAdapterRenderDidFailRecoverableWithCode:self.bindFailureCode desc:@"fake recoverable bind failure"];
+        }
+        return NO;
+    }
+    [self.selfRenderSink selfRenderAdapterRenderDidCommit];
+    return YES;
+}
+
 - (void)unbindMaterial {
     self.unbindCount += 1;
+    self.teardownRenderRoundCount += 1;
     _material = nil;
 }
 
@@ -70,6 +87,20 @@
 - (void)emitRevenue:(FlameAdRevenueInfo *)revenue {
     [self.selfRenderSink selfRenderAdapterRevenueDidArrive:revenue];
 }
+
+- (void)emitRenderCommit { [self.selfRenderSink selfRenderAdapterRenderDidCommit]; }
+- (void)emitRenderFailRecoverableWithCode:(NSString *)code desc:(NSString *)desc {
+    [self.selfRenderSink selfRenderAdapterRenderDidFailRecoverableWithCode:code desc:desc];
+}
+- (void)emitRenderFailTerminalWithCode:(NSString *)code desc:(NSString *)desc {
+    [self.selfRenderSink selfRenderAdapterRenderDidFailTerminalWithCode:code desc:desc];
+}
+- (void)emitShow { [self.selfRenderSink selfRenderAdapterDidShowAd]; }
+- (void)emitClick { [self.selfRenderSink selfRenderAdapterDidClickAd]; }
+- (void)emitClose { [self.selfRenderSink selfRenderAdapterDidTapClose]; }
+- (void)emitVideoStart { [self.selfRenderSink selfRenderAdapterVideoStart]; }
+- (void)emitVideoEnd { [self.selfRenderSink selfRenderAdapterVideoEnd]; }
+- (void)emitDetailClosed { [self.selfRenderSink selfRenderAdapterDetailClosed]; }
 
 @end
 
