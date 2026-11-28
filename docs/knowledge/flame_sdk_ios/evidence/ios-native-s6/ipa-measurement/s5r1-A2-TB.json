@@ -1,0 +1,43 @@
+{
+  "app_files_bytes": 123525550,
+  "macho_bytes": 64977488,
+  "macho_sha256": "f11c35aa4abafd5baae19cdb42ddb95e0ad881744b7d09633a4fa05581692eb0",
+  "ipa_bytes": 38261521,
+  "ipa_sha256": "0f1e05d8ef106eadebcf79bef60edbefa0e27da37e8496c80979bf7588335afd",
+  "frameworks": {
+    "GDTMobSDK.framework": 12535518,
+    "KSAdSDK.framework": 16946679,
+    "OpenSSL.framework": 5147918,
+    "TTFFmpeg.framework": 2309228,
+    "TTSDKCore.framework": 623871,
+    "TTSDKLiveBase.framework": 1828995,
+    "TTSDKLivePlayerLite.framework": 3203109,
+    "TTSDKLivePullVolcLog.framework": 61240,
+    "TTSDKPlayerCoreLiveLite.framework": 4243721,
+    "TTSDKReachability.framework": 103343,
+    "TTSDKStrategyLite.framework": 174103,
+    "TTSDKTTFFmpegLiveLite.framework": 86795,
+    "TTSDKVolcLog.framework": 68640,
+    "Tquic.framework": 2659624,
+    "VolcBaseLog.framework": 151776,
+    "libswift_Concurrency.dylib": 0
+  },
+  "bundles": {
+    "OctAdSDK.bundle": 8828,
+    "VeLive.bundle": 719,
+    "KSUVideoViewResource.bundle": 15628,
+    "KSUBannerAdResource.bundle": 1133,
+    "KSUFeedAdResource.bundle": 13416,
+    "KSUInterstitialAdResource.bundle": 12541,
+    "KSUNativeAdResources.bundle": 17659,
+    "KSUVideoAdResource.bundle": 86745,
+    "KSUSplashAdResource.bundle": 347751,
+    "KSUUIResource.bundle": 58795,
+    "KSUDrawAdResource.bundle": 5678,
+    "KSUConversionResource.bundle": 9737,
+    "KSUAdDebugToolResource.bundle": 10303,
+    "KSUImagePlayerResource.bundle": 742,
+    "CSJAdSDK.bundle": 555281,
+    "OctCore.bundle": 42631
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "app_files_bytes": 34055090,
+  "macho_bytes": 21164496,
+  "macho_sha256": "ae6773111e9d15911cd30151190b6c32c242f3cd510419e7569a59584ba1142b",
+  "ipa_bytes": 10316208,
+  "ipa_sha256": "d3e5839ea1b9c1d11bca6f0e04e4caeb63185a3cc1fca2ab70260339e38a6056",
+  "frameworks": {
+    "OpenSSL.framework": 5147918,
+    "libswift_Concurrency.dylib": 0
+  },
+  "bundles": {}
+}

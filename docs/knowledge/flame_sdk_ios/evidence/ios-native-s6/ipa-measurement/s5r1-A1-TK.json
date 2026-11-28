@@ -1,0 +1,15 @@
+{
+  "app_files_bytes": 15404728,
+  "macho_bytes": 700976,
+  "macho_sha256": "6b718ad77cd59008716aecc601c1cc2708e3bccfa8717cd8cc540ca411ac14b0",
+  "ipa_bytes": 5851564,
+  "ipa_sha256": "07a3d30f34ff232fb8cc0e7396f0493cabc023793cb8e5c0782c72213041e269",
+  "frameworks": {
+    "AnyThinkSDK.framework": 3780371,
+    "OpenSSL.framework": 5147918,
+    "SmartdigimktSDK.framework": 5564684
+  },
+  "bundles": {
+    "SmartdigimktSDK.bundle": 209911
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "app_files_bytes": 91346009,
+  "macho_bytes": 43893888,
+  "macho_sha256": "64ff739b78de33d5ad69df05aad6f73a42eacc8b913a6eb0d353a9fa8f3aa402",
+  "ipa_bytes": 29461972,
+  "ipa_sha256": "34d791df0115db88a5f19dff46f9fbb3e63c01a57d47599cb4b696d36737c0ee",
+  "frameworks": {
+    "AnyThinkSDK.framework": 3780371,
+    "GDTMobSDK.framework": 12535326,
+    "KSAdSDK.framework": 16946679,
+    "OpenSSL.framework": 5147918,
+    "SmartdigimktSDK.framework": 5564684,
+    "Tquic.framework": 2659624
+  },
+  "bundles": {
+    "SmartdigimktSDK.bundle": 209911,
+    "OctAdSDK.bundle": 8828,
+    "KSUVideoViewResource.bundle": 15628,
+    "KSUBannerAdResource.bundle": 1133,
+    "KSUFeedAdResource.bundle": 13416,
+    "KSUInterstitialAdResource.bundle": 12541,
+    "KSUNativeAdResources.bundle": 17659,
+    "KSUVideoAdResource.bundle": 86745,
+    "KSUSplashAdResource.bundle": 347751,
+    "KSUUIResource.bundle": 58795,
+    "KSUDrawAdResource.bundle": 5678,
+    "KSUConversionResource.bundle": 9737,
+    "KSUAdDebugToolResource.bundle": 10303,
+    "KSUImagePlayerResource.bundle": 742,
+    "CSJAdSDK.bundle": 555281,
+    "OctCore.bundle": 42631
+  }
+}

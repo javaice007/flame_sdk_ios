@@ -1,0 +1,17 @@
+# I2 measurement — A2-TK (Flame TK own + five-source set)
+source 'https://cdn.cocoapods.org/'
+platform :ios, '13.0'
+target 'SizeProbe' do
+  pod 'flame_sdk_ios', :path => '../../../flame_sdk_ios_five.podspec'
+end
+
+post_install do |installer|
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      config.build_settings['ENABLE_USER_SCRIPT_SANDBOXING'] = 'NO'
+      config.build_settings['EXPANDED_CODE_SIGN_IDENTITY'] = ''
+      config.build_settings['CODE_SIGNING_REQUIRED'] = 'NO'
+      config.build_settings['CODE_SIGNING_ALLOWED'] = 'NO'
+    end
+  end
+end

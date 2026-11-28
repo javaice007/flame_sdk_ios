@@ -1,0 +1,9 @@
+{
+  "app_files_bytes": 72628,
+  "macho_bytes": 71760,
+  "macho_sha256": "75eb5db8f4cc6f31d64e36cc2f1de0ac399eabff11a1dbad8250201de33cae9c",
+  "ipa_bytes": 7534,
+  "ipa_sha256": "e94537bb2d65f521586b65267378f8c15c54c63c8f3c2121e5f3c2f814921dfc",
+  "frameworks": {},
+  "bundles": {}
+}
