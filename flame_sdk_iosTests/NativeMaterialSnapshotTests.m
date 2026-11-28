@@ -8,25 +8,16 @@
 //
 
 #import <XCTest/XCTest.h>
+
+#if !FLAME_BUILD_TB  // S3-R2：TK 专用（Builder 在 TK 隔离文件内，TB 镜像不编译）
 #import "SelfRenderTestSupport.h"
+#import "AtNativeMaterialSnapshotBuilder+Internal.h"
 
 // 真实快照构建器在框架内（类名运行时查找 + NSInvocation 调用）
 static id SnapshotFromMaterial(id material, NSInteger firmId, NSString *firmName) {
-    Class cls = NSClassFromString(@"AtNativeMaterialSnapshotBuilder");
-    XCTAssertNotNil(cls, @"AtNativeMaterialSnapshotBuilder missing from framework");
-    SEL sel = NSSelectorFromString(@"snapshotFromMaterial:firmId:firmName:");
-    NSMethodSignature *sig = [cls methodSignatureForSelector:sel];
-    XCTAssertNotNil(sig, @"snapshot builder selector missing");
-    NSInvocation *inv = [NSInvocation invocationWithMethodSignature:sig];
-    [inv setTarget:cls];
-    [inv setSelector:sel];
-    [inv setArgument:&material atIndex:2];
-    [inv setArgument:&firmId atIndex:3];
-    [inv setArgument:&firmName atIndex:4];
-    [inv invoke];
-    id ret = nil;
-    [inv getReturnValue:&ret];
-    return ret;
+    // S3-R2：类型化直调生产 Builder（消除 NSClassFromString + NSInvocation 的
+    // 运行时初始化链间接触发和参数槽脆弱性）
+    return [AtNativeMaterialSnapshotBuilder snapshotFromMaterial:material firmId:firmId firmName:firmName];
 }
 
 @interface NativeMaterialSnapshotTests : XCTestCase
@@ -76,7 +67,7 @@ static id SnapshotFromMaterial(id material, NSInteger firmId, NSString *firmName
 }
 
 - (void)testNilMaterialYieldsNilSnapshot {
-    XCTAssertNil(SnapshotFromMaterial(nil, 15, nil));
+    XCTAssertNil([AtNativeMaterialSnapshotBuilder snapshotFromMaterial:nil firmId:15 firmName:nil]);
 }
 
 - (void)testImageOnlyMaterialIsUsable {
@@ -173,3 +164,4 @@ static id SnapshotFromMaterial(id material, NSInteger firmId, NSString *firmName
 }
 
 @end
+#endif
