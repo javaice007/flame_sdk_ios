@@ -41,6 +41,8 @@
 #pragma mark - ATAdLoadingDelegate
 
 - (void)didFinishLoadingADWithPlacementID:(NSString *)placementID {
+    NSLog(@"[FlameSDK][S2Diag] ctx=%@ didFinishLoading thread=%@ invalidated=%d",
+          self.requestId ?: @"-", [NSThread isMainThread] ? @"main" : @"bg", _invalidated);
     if (_invalidated) {
         [_owner adapterDrainContext:self];
         return;

@@ -23,8 +23,28 @@ NS_SWIFT_NAME(FlameNativeSelfRenderEventSink)
 - (void)selfRenderAdapterDidLoad;
 /// 加载或素材准备失败（code 为公开错误码常量；主线程交付由 Impl 保证）
 - (void)selfRenderAdapterDidFailWithCode:(NSString *)code desc:(NSString *)desc;
-/// 归属明确的收益事件（归属契约见 41 报告 §收益归属）
+/// 归属明确的收益事件（归属契约见 41 报告 §收益归属；S2 起按 impressionId 去重）
 - (void)selfRenderAdapterRevenueDidArrive:(FlameAdRevenueInfo *)revenue;
+
+// —— IOS-NATIVE-S2 渲染期事件（全部经渲染轮次上下文归属校验后转发） ——
+/// 渲染提交完成：renderer 已调用、包装视图已挂载（→ onAdRenderSuccess）
+- (void)selfRenderAdapterRenderDidCommit;
+/// 绑定失败（B 类：渲染资源已创建，素材/Offer 已作废释放 → 实例回 Released）
+- (void)selfRenderAdapterRenderDidFailTerminalWithCode:(NSString *)code desc:(NSString *)desc;
+/// 绑定失败（A 类：未创建第三方资源，状态保持 MaterialReady，可修正插槽后重绑）
+- (void)selfRenderAdapterRenderDidFailRecoverableWithCode:(NSString *)code desc:(NSString *)desc;
+/// SDK 正式曝光回调（→ onAdShow）
+- (void)selfRenderAdapterDidShowAd;
+/// SDK 正式点击回调（→ onAdClicked）
+- (void)selfRenderAdapterDidClickAd;
+/// 用户点击 SDK 关闭组件（→ 关闭流程 + onAdClosed 恰一次）
+- (void)selfRenderAdapterDidTapClose;
+/// 视频开始（→ onAdVideoStart；不改变状态）
+- (void)selfRenderAdapterVideoStart;
+/// 视频结束（→ onAdVideoEnd；D1：不等于关闭，不自动移除）
+- (void)selfRenderAdapterVideoEnd;
+/// 落地页/详情页关闭（→ onAdDetailClosed；D1：不自动移除）
+- (void)selfRenderAdapterDetailClosed;
 @end
 
 /**
@@ -44,7 +64,10 @@ NS_SWIFT_NAME(FlameNativeSelfRenderAdapterProtocol)
 /// 消费一条缓存并生成素材快照（严格自渲染：模板/未知物料拒绝并释放 Offer）
 - (BOOL)prepareMaterial;
 
-/// 释放已消费未渲染的 Offer 与素材快照（幂等）
+/// 绑定宿主插槽并提交 Taku 正式渲染（IOS-NATIVE-S2；语义见公共协议文档）
+- (BOOL)bindMaterialWithSlots:(FlameNativeAdRenderSlots *)slots;
+
+/// 释放已消费未渲染/已渲染的 Offer 与素材快照（幂等）
 - (void)unbindMaterial;
 
 @end

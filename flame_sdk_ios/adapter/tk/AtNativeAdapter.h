@@ -15,8 +15,11 @@
 #import "FlameNativeAdapterProtocol.h"
 #import "FlameNativeAd.h"
 #import "FlameNativeSelfRenderAdapterProtocol.h"
+#import "FlameNativeAdRenderSlots.h"
 
 @class AtNativeSelfRenderRequestContext;
+@class AtNativeSelfRenderRenderContext;
+@class AtNativeSelfRenderBinder;
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -42,8 +45,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 #pragma mark - 自渲染模式（FlameNativeSelfRenderAdapterProtocol）
 
-/// 事件归集口（自渲染模式由 Impl 设置；旧路径不使用）
+/// 事件归集口（自渲染模式由 Impl 设置；旧路径不使用）。
+/// 置位时同步打开适配器自渲染 load 路径（delegate=请求上下文）。
 @property (nonatomic, weak, nullable) id<FlameNativeSelfRenderEventSink> selfRenderSink;
+/// 自渲染 load 路径开关（selfRenderSink 置位时自动 YES；也可由工厂显式置位）
+@property (nonatomic, assign) BOOL selfRenderMode;
 /// 当前素材快照；未准备或已释放时为 nil
 @property (nonatomic, strong, readonly, nullable) FlameNativeAdMaterial *material;
 
@@ -60,6 +66,16 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)adapterContext:(AtNativeSelfRenderRequestContext *)context didFailToLoadADWithPlacementID:(NSString *)placementID error:(NSError *)error;
 /// 上下文转发的收益（归属校验在适配器内完成）
 - (void)adapterContext:(AtNativeSelfRenderRequestContext *)context revenueForPlacementID:(NSString *)placementID extra:(NSDictionary *)extra;
+
+#pragma mark - 渲染轮次上下文回调入口（供 AtNativeSelfRenderRenderContext 调用）
+
+- (void)adapterRenderContext:(AtNativeSelfRenderRenderContext *)context didShowAdView:(ATNativeADView *)adView placementID:(NSString *)placementID extra:(NSDictionary *)extra;
+- (void)adapterRenderContext:(AtNativeSelfRenderRenderContext *)context didClickAdView:(ATNativeADView *)adView placementID:(NSString *)placementID extra:(NSDictionary *)extra;
+- (void)adapterRenderContext:(AtNativeSelfRenderRenderContext *)context didTapCloseAdView:(ATNativeADView *)adView placementID:(NSString *)placementID extra:(NSDictionary *)extra;
+- (void)adapterRenderContext:(AtNativeSelfRenderRenderContext *)context videoStartAdView:(ATNativeADView *)adView placementID:(NSString *)placementID extra:(NSDictionary *)extra;
+- (void)adapterRenderContext:(AtNativeSelfRenderRenderContext *)context videoEndAdView:(ATNativeADView *)adView placementID:(NSString *)placementID extra:(NSDictionary *)extra;
+- (void)adapterRenderContext:(AtNativeSelfRenderRenderContext *)context detailClosedAdView:(ATNativeADView *)adView placementID:(NSString *)placementID extra:(NSDictionary *)extra;
+- (void)adapterRenderContext:(AtNativeSelfRenderRenderContext *)context revenueForPlacementID:(NSString *)placementID extra:(NSDictionary *)extra;
 
 @end
 

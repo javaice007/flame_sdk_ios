@@ -18,6 +18,8 @@ typedef NS_ENUM(NSInteger, FlameNativeSelfRenderState) {
     FlameNativeSelfRenderStateLoading,
     FlameNativeSelfRenderStateReady,
     FlameNativeSelfRenderStateMaterialReady,
+    FlameNativeSelfRenderStateRendering,   // S2：绑定/渲染提交进行中
+    FlameNativeSelfRenderStateRendered,    // S2：渲染提交成功、包装视图已挂载
     FlameNativeSelfRenderStateReleased,
     FlameNativeSelfRenderStateDestroyed,
 } NS_SWIFT_NAME(FlameNativeSelfRenderState);

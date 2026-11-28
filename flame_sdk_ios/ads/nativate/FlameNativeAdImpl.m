@@ -86,6 +86,8 @@
         case FlameNativeSelfRenderStateLoading:       return @"Loading";
         case FlameNativeSelfRenderStateReady:         return @"Ready";
         case FlameNativeSelfRenderStateMaterialReady: return @"MaterialReady";
+        case FlameNativeSelfRenderStateRendering:     return @"Rendering";
+        case FlameNativeSelfRenderStateRendered:      return @"Rendered";
         case FlameNativeSelfRenderStateReleased:      return @"Released";
         case FlameNativeSelfRenderStateDestroyed:     return @"Destroyed";
     }
@@ -295,6 +297,47 @@
     return ok;
 }
 
+- (BOOL)bindMaterialWithSlots:(FlameNativeAdRenderSlots *)slots {
+    if (self.selfRenderMode == NO) {
+        [FlameLogger w:@"[NativeSelfRender] bindMaterialWithSlots on legacy native instance: unsupported"];
+        return NO;
+    }
+    if (self.selfRenderState == FlameNativeSelfRenderStateDestroyed) {
+        [FlameLogger w:@"[NativeSelfRender] bind ignored: destroyed"];
+        return NO;
+    }
+    if (![NSThread isMainThread]) {
+        [FlameLogger e:@"[NativeSelfRender] bindMaterialWithSlots must be called on the main thread"];
+        [self runOnMain:^{
+            [self notifyHostError:ERROR_CODE_INVALID_PARAM desc:@"bindMaterialWithSlots must be called on the main thread"];
+        }];
+        return NO;
+    }
+    if (self.selfRenderState != FlameNativeSelfRenderStateMaterialReady) {
+        NSString *desc = [NSString stringWithFormat:@"bindMaterialWithSlots requires state MaterialReady (current: %@)",
+                          [self stateName:self.selfRenderState]];
+        // A 类：状态错位未创建第三方资源；经 onAdRenderFailed 通报（语义与绑定失败一致）
+        [self notifyRenderFailed:ERROR_CODE_INVALID_STATE desc:desc];
+        return NO;
+    }
+
+    // 进入渲染提交阶段（回调前状态已提交）
+    [self transitionToState:FlameNativeSelfRenderStateRendering];
+    BOOL ok = [(id<FlameNativeSelfRenderAdapterProtocol>)self.adapter bindMaterialWithSlots:slots];
+    // 适配器在 bind 内部同步触发 RenderDidCommit / RenderDidFail*（状态已迁移）
+    return ok;
+}
+
+- (void)notifyRenderFailed:(NSString *)code desc:(NSString *)desc {
+    [FlameLogger e:[NSString stringWithFormat:@"[NativeSelfRender] onAdRenderFailed: code=%@ desc=%@", code, desc]];
+    [self deliverToHostOnMain:^(id<FlameNativeListener> listener) {
+        id hostListener = listener;
+        if ([hostListener respondsToSelector:@selector(onAdRenderFailed:desc:)]) {
+            [(id)hostListener onAdRenderFailed:code desc:desc];
+        }
+    }];
+}
+
 - (void)unbindMaterial {
     if (self.selfRenderMode == NO) {
         return;
@@ -303,8 +346,10 @@
         if (self.selfRenderState == FlameNativeSelfRenderStateDestroyed) {
             return;
         }
-        if (self.selfRenderState != FlameNativeSelfRenderStateMaterialReady) {
-            [FlameLogger w:[NSString stringWithFormat:@"[NativeSelfRender] unbindMaterial no-op: no material is held (state=%@)",
+        if (self.selfRenderState != FlameNativeSelfRenderStateMaterialReady &&
+            self.selfRenderState != FlameNativeSelfRenderStateRendering &&
+            self.selfRenderState != FlameNativeSelfRenderStateRendered) {
+            [FlameLogger w:[NSString stringWithFormat:@"[NativeSelfRender] unbindMaterial no-op: nothing is held (state=%@)",
                             [self stateName:self.selfRenderState]]];
             return;
         }
@@ -316,6 +361,7 @@
 #pragma mark - FlameNativeSelfRenderEventSink (from TK adapter)
 
 - (void)selfRenderAdapterDidLoad {
+    NSLog(@"[FlameSDK][S2Diag] Impl.didLoad entered state=%d thread=%@", (int)self.selfRenderState, [NSThread isMainThread] ? @"main" : @"bg");
     [self runOnMain:^{
         if (self.selfRenderState != FlameNativeSelfRenderStateLoading) {
             [FlameLogger w:[NSString stringWithFormat:@"[NativeSelfRender] load callback ignored (state=%@)",
@@ -374,6 +420,112 @@
             id hostListener = listener;
             if ([hostListener respondsToSelector:@selector(onAdRevenue:)]) {
                 [(id)hostListener onAdRevenue:revenue];
+            }
+        }];
+    }];
+}
+
+
+#pragma mark - FlameNativeSelfRenderEventSink（S2 渲染期事件）
+
+- (void)selfRenderAdapterRenderDidCommit {
+    [self runOnMain:^{
+        if (self.selfRenderState != FlameNativeSelfRenderStateRendering) { return; }
+        [self transitionToState:FlameNativeSelfRenderStateRendered];
+        [FlameLogger i:@"[NativeSelfRender] onAdRenderSuccess (render committed; exposure awaits SDK callback)"];
+        [self deliverToHostOnMain:^(id<FlameNativeListener> listener) {
+            id hostListener = listener;
+            if ([hostListener respondsToSelector:@selector(onAdRenderSuccess)]) {
+                [(id)hostListener onAdRenderSuccess];
+            }
+        }];
+    }];
+}
+
+- (void)selfRenderAdapterRenderDidFailTerminalWithCode:(NSString *)code desc:(NSString *)desc {
+    [self runOnMain:^{
+        if (self.selfRenderState != FlameNativeSelfRenderStateRendering) { return; }
+        [self transitionToState:FlameNativeSelfRenderStateReleased];
+        [self notifyRenderFailed:code desc:desc];
+    }];
+}
+
+- (void)selfRenderAdapterRenderDidFailRecoverableWithCode:(NSString *)code desc:(NSString *)desc {
+    [self runOnMain:^{
+        if (self.selfRenderState != FlameNativeSelfRenderStateRendering) { return; }
+        [self transitionToState:FlameNativeSelfRenderStateMaterialReady];
+        [self notifyRenderFailed:code desc:desc];
+    }];
+}
+
+- (void)selfRenderAdapterDidShowAd {
+    [self runOnMain:^{
+        if (self.selfRenderState != FlameNativeSelfRenderStateRendered) { return; }
+        [FlameLogger i:@"[NativeSelfRender] onAdShow (SDK didShowNativeAdInAdView)"];
+        [self deliverToHostOnMain:^(id<FlameNativeListener> listener) {
+            [listener onAdShow];
+        }];
+    }];
+}
+
+- (void)selfRenderAdapterDidClickAd {
+    [self runOnMain:^{
+        if (self.selfRenderState != FlameNativeSelfRenderStateRendered) { return; }
+        [FlameLogger i:@"[NativeSelfRender] onAdClicked"];
+        [self deliverToHostOnMain:^(id<FlameNativeListener> listener) {
+            [listener onAdClicked];
+        }];
+    }];
+}
+
+- (void)selfRenderAdapterDidTapClose {
+    [self runOnMain:^{
+        // 关闭流程：适配器已完成资源清理；状态先提交、回调后派发（恰一次）
+        if (self.selfRenderState != FlameNativeSelfRenderStateRendering &&
+            self.selfRenderState != FlameNativeSelfRenderStateRendered) {
+            return;
+        }
+        [self transitionToState:FlameNativeSelfRenderStateReleased];
+        [FlameLogger i:@"[NativeSelfRender] onAdClosed (user tapped SDK close)"];
+        [self deliverToHostOnMain:^(id<FlameNativeListener> listener) {
+            [listener onAdClosed];
+        }];
+    }];
+}
+
+- (void)selfRenderAdapterVideoStart {
+    [self runOnMain:^{
+        if (self.selfRenderState != FlameNativeSelfRenderStateRendered) { return; }
+        [self deliverToHostOnMain:^(id<FlameNativeListener> listener) {
+            id hostListener = listener;
+            if ([hostListener respondsToSelector:@selector(onAdVideoStart)]) {
+                [(id)hostListener onAdVideoStart];
+            }
+        }];
+    }];
+}
+
+- (void)selfRenderAdapterVideoEnd {
+    [self runOnMain:^{
+        if (self.selfRenderState != FlameNativeSelfRenderStateRendered) { return; }
+        [FlameLogger i:@"[NativeSelfRender] onAdVideoEnd (not treated as close)"];
+        [self deliverToHostOnMain:^(id<FlameNativeListener> listener) {
+            id hostListener = listener;
+            if ([hostListener respondsToSelector:@selector(onAdVideoEnd)]) {
+                [(id)hostListener onAdVideoEnd];
+            }
+        }];
+    }];
+}
+
+- (void)selfRenderAdapterDetailClosed {
+    [self runOnMain:^{
+        if (self.selfRenderState != FlameNativeSelfRenderStateRendered) { return; }
+        [FlameLogger i:@"[NativeSelfRender] onAdDetailClosed (not treated as close)"];
+        [self deliverToHostOnMain:^(id<FlameNativeListener> listener) {
+            id hostListener = listener;
+            if ([hostListener respondsToSelector:@selector(onAdDetailClosed)]) {
+                [(id)hostListener onAdDetailClosed];
             }
         }];
     }];

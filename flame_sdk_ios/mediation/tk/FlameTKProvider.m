@@ -172,6 +172,7 @@ static NSString * const kFlamePlatformTK = @"tk";
                                                                  atPlacementId:placementId
                                                                       listener:listener];
     adapter.flamePlacementId = flamePlacementId;
+    adapter.selfRenderMode = YES;   // IOS-NATIVE-S2：工厂路径显式打开自渲染 load 分支
     return adapter;
 }
 

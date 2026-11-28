@@ -10,6 +10,8 @@
 #import "AtNativeSelfRenderView.h"
 #import "AtNativeMaterialSnapshotBuilder.h"
 #import "AtNativeSelfRenderRequestContext.h"
+#import "AtNativeSelfRenderRenderContext.h"
+#import "AtNativeSelfRenderBinder.h"
 #import "FlameErrorCode.h"
 #import "FlameLogger.h"
 #import "FlameAdRevenueInfo+Internal.h"
@@ -23,6 +25,12 @@
     AtNativeSelfRenderRequestContext *_materialSourceContext; // 产出当前素材的请求上下文（收益归属锚点）
     AtNativeSelfRenderRequestContext *_currentContext;        // 当前请求轮次
     NSMutableArray<AtNativeSelfRenderRequestContext *> *_drainingContexts; // 已失效等待排水的上下文
+    // ---- IOS-NATIVE-S2 渲染期状态 ----
+    AtNativeSelfRenderBinder *_binder;                        // 当前绑定（强持有至解绑/关闭/销毁）
+    AtNativeSelfRenderRenderContext *_renderContext;          // 当前渲染轮次上下文
+    NSHashTable<UIView *> *_boundRoots;                       // 已挂载宿主根视图（weak 表）
+    NSMutableSet<NSString *> *_seenRevenueImpressionIds;      // 本素材轮次已转发的 impressionId（去重）
+    BOOL _closeDelivered;                                     // 本轮 onAdClosed 恰一次
     // ---- D2 旧路径资源加固 ----
     ATNativeADView *_activeNativeADView;      // 当前展示用的 Taku 广告视图（destroyNative 归属锚点）
     BOOL _nativeViewDestroyed;                // destroyNative 幂等
@@ -30,6 +38,13 @@
 
 @synthesize selfRenderSink = _selfRenderSink;
 @synthesize material = _material;
+@synthesize selfRenderMode = _selfRenderMode;
+
+- (void)setSelfRenderSink:(id<FlameNativeSelfRenderEventSink>)selfRenderSink {
+    _selfRenderSink = selfRenderSink;
+    _selfRenderMode = (selfRenderSink != nil);
+    [FlameLogger i:[NSString stringWithFormat:@"[AtNativeAdapter] selfRenderSink set → selfRenderMode=%d", _selfRenderMode]];
+}
 
 - (instancetype)initWithViewController:(UIViewController *)viewController
                          atPlacementId:(NSString *)atPlacementId
@@ -44,6 +59,8 @@
         _selfRenderMode = NO;
         _destroyed = NO;
         _drainingContexts = [NSMutableArray array];
+        _boundRoots = [NSHashTable weakObjectsHashTable];
+        _seenRevenueImpressionIds = [NSMutableSet set];
     }
     return self;
 }
@@ -563,9 +580,8 @@
 }
 
 - (void)unbindMaterial {
-    _heldOffer = nil;
-    _materialSourceContext = nil;
-    _material = nil;
+    // S2：已渲染时同时拆除包装视图/destroyNative；宿主主动解绑不伪造 onAdClosed
+    [self teardownRenderRound];
     [FlameLogger i:@"[AtNativeAdapter] unbindMaterial: held offer and snapshot released"];
 }
 
@@ -606,18 +622,16 @@
     }
     _activeNativeADView = nil;
 
-    // IOS-NATIVE-S1：自渲染状态清理 + 请求上下文失效
+    // IOS-NATIVE-S1/S2：自渲染状态清理 + 请求上下文与渲染轮次失效
+    [self teardownRenderRound];
     _selfRenderMode = NO;
-    _heldOffer = nil;
-    _materialSourceContext = nil;
-    _material = nil;
-    self.selfRenderSink = nil;
     _destroyed = YES;
     for (AtNativeSelfRenderRequestContext *context in [_drainingContexts copy]) {
         [context invalidate];
     }
     [_drainingContexts removeAllObjects];
     _currentContext = nil;
+    [_boundRoots removeAllObjects];
 
     // 3. 注意：TopOn 内部通常由 AdManager 管理，
     // 如果有特定的 Release 接口可在此调用，通常置空引用即可。
@@ -709,6 +723,148 @@
     [self remove];
 }
 
+#pragma mark - IOS-NATIVE-S2: bind / render entry points
+
+- (BOOL)bindMaterialWithSlots:(FlameNativeAdRenderSlots *)slots {
+    if (_destroyed) {
+        [FlameLogger w:@"[AtNativeAdapter] bind ignored: destroyed"];
+        return NO;
+    }
+    if (_material == nil || _heldOffer == nil) {
+        [self notifySelfRenderFailure:ERROR_CODE_INVALID_STATE desc:@"bindMaterialWithSlots: no prepared material"];
+        return NO;
+    }
+    if (_binder != nil) {
+        [self notifySelfRenderFailure:ERROR_CODE_INVALID_STATE desc:@"bindMaterialWithSlots: material is already bound"];
+        return NO;
+    }
+    if (self.selfRenderSink == nil) {
+        return NO;
+    }
+
+    // A/B 类判定由 Binder 输出；渲染上下文在进入任何第三方调用前建立（同步回调重入防护）
+    _renderContext = [[AtNativeSelfRenderRenderContext alloc] initWithOwner:self];
+    _binder = [[AtNativeSelfRenderBinder alloc] initWithSlots:slots
+                                                       offer:_heldOffer
+                                                  placementID:self.atPlacementId
+                                           rootViewController:self.viewController
+                                              renderDelegate:_renderContext
+                                                   renderId:_renderContext.renderId
+                                            boundRootTester:^(UIView *rootView) {
+        return [self->_boundRoots containsObject:rootView];
+    }];
+
+    BOOL terminal = NO;
+    BOOL ok = [_binder bindWithTerminalFailureOut:&terminal];
+    if (!ok) {
+        _binder = nil;
+        if (terminal) {
+            // B 类：渲染资源已创建后失败 → Offer/素材作废释放，实例回 Released（由 Impl 映射）
+            _renderContext = nil;
+            _heldOffer = nil;
+            _materialSourceContext = nil;
+            _material = nil;
+            [_seenRevenueImpressionIds removeAllObjects];
+            [FlameLogger e:@"[AtNativeAdapter] bind failed (terminal): offer invalidated"];
+            [self.selfRenderSink selfRenderAdapterRenderDidFailTerminalWithCode:ERROR_CODE_RENDER_FAILED
+                                                                           desc:@"bind failed after Taku render resources were created; the offer was invalidated"];
+        } else {
+            // A 类：未创建第三方资源 → 修正插槽后可重绑（不再次消费缓存）
+            _renderContext = nil;
+            [FlameLogger w:@"[AtNativeAdapter] bind failed (recoverable): no Taku resources created"];
+            [self.selfRenderSink selfRenderAdapterRenderDidFailRecoverableWithCode:ERROR_CODE_INVALID_PARAM
+                                                                              desc:@"slots failed runtime hierarchy validation; fix slots and rebind (no cache consumed)"];
+        }
+        return NO;
+    }
+
+    // 提交成功：登记宿主根视图，渲染轮次生效
+    if (slots.adRootView != nil) {
+        [_boundRoots addObject:slots.adRootView];
+    }
+    _closeDelivered = NO;
+    [self.selfRenderSink selfRenderAdapterRenderDidCommit];
+    return YES;
+}
+
+/// 关闭/解绑/销毁共用的渲染资源清理（幂等）
+- (void)teardownRenderRound {
+    if (_binder != nil) {
+        [_binder teardown];
+    }
+    _binder = nil;
+    [_renderContext invalidate];
+    _renderContext = nil;
+    if (_heldOffer != nil || _material != nil) {
+        _heldOffer = nil;
+        _materialSourceContext = nil;
+        _material = nil;
+        [_seenRevenueImpressionIds removeAllObjects];
+    }
+    _closeDelivered = NO;
+}
+
+#pragma mark - 渲染轮次上下文回调入口
+
+- (void)adapterRenderContext:(AtNativeSelfRenderRenderContext *)context didShowAdView:(ATNativeADView *)adView placementID:(NSString *)placementID extra:(NSDictionary *)extra {
+    if (context != _renderContext || _destroyed) { return; }
+    [self.selfRenderSink selfRenderAdapterDidShowAd];
+}
+
+- (void)adapterRenderContext:(AtNativeSelfRenderRenderContext *)context didClickAdView:(ATNativeADView *)adView placementID:(NSString *)placementID extra:(NSDictionary *)extra {
+    if (context != _renderContext || _destroyed) { return; }
+    [self.selfRenderSink selfRenderAdapterDidClickAd];
+}
+
+- (void)adapterRenderContext:(AtNativeSelfRenderRenderContext *)context didTapCloseAdView:(ATNativeADView *)adView placementID:(NSString *)placementID extra:(NSDictionary *)extra {
+    if (context != _renderContext || _destroyed) { return; }
+    // 关闭流程：先完成资源清理（状态提交在 Impl），再通知 sink
+    [self teardownRenderRound];
+    [self.selfRenderSink selfRenderAdapterDidTapClose];
+}
+
+- (void)adapterRenderContext:(AtNativeSelfRenderRenderContext *)context videoStartAdView:(ATNativeADView *)adView placementID:(NSString *)placementID extra:(NSDictionary *)extra {
+    if (context != _renderContext || _destroyed) { return; }
+    [self.selfRenderSink selfRenderAdapterVideoStart];
+}
+
+- (void)adapterRenderContext:(AtNativeSelfRenderRenderContext *)context videoEndAdView:(ATNativeADView *)adView placementID:(NSString *)placementID extra:(NSDictionary *)extra {
+    if (context != _renderContext || _destroyed) { return; }
+    // D1：视频结束 ≠ 关闭，不自动移除
+    [self.selfRenderSink selfRenderAdapterVideoEnd];
+}
+
+- (void)adapterRenderContext:(AtNativeSelfRenderRenderContext *)context detailClosedAdView:(ATNativeADView *)adView placementID:(NSString *)placementID extra:(NSDictionary *)extra {
+    if (context != _renderContext || _destroyed) { return; }
+    // D1：落地页关闭 ≠ 关闭，不自动移除
+    [self.selfRenderSink selfRenderAdapterDetailClosed];
+}
+
+- (void)adapterRenderContext:(AtNativeSelfRenderRenderContext *)context revenueForPlacementID:(NSString *)placementID extra:(NSDictionary *)extra {
+    if (_destroyed) { return; }
+    // 归属：渲染轮次上下文 或 产出当前素材的请求上下文，二者其一即可
+    BOOL attributed = (context == _renderContext) || (context == _materialSourceContext);
+    if (!attributed) {
+        [FlameLogger w:@"[AtNativeAdapter] render-channel revenue dropped by attribution contract"];
+        return;
+    }
+    // 同一素材轮次按 impressionId 去重（多个独立有效展示各自保留；重复 ID 丢弃）
+    NSString *impressionId = nil;
+    if ([extra[kATADDelegateExtraIDKey] isKindOfClass:[NSString class]]) {
+        impressionId = extra[kATADDelegateExtraIDKey];
+    }
+    if (impressionId.length > 0) {
+        if ([_seenRevenueImpressionIds containsObject:impressionId]) {
+            [FlameLogger i:[NSString stringWithFormat:@"[AtNativeAdapter] duplicate revenue impressionId dropped: %@", impressionId]];
+            return;
+        }
+        [_seenRevenueImpressionIds addObject:impressionId];
+    }
+    FlameAdRevenueInfo *info = [self buildRevenueInfoFromPlacementID:placementID extra:extra];
+    if (info == nil) { return; }
+    [self.selfRenderSink selfRenderAdapterRevenueDidArrive:info];
+}
+
 #pragma mark - D2: adView ownership check
 
 - (BOOL)isOwnAdView:(ATNativeADView *)adView {
@@ -751,6 +907,8 @@
 }
 
 - (void)adapterContext:(AtNativeSelfRenderRequestContext *)context didFinishLoadingADWithPlacementID:(NSString *)placementID {
+    NSLog(@"[FlameSDK][S2Diag] adapterContext:didFinishLoading match=%d ctx=%@ current=%@",
+          context == _currentContext, context.requestId, _currentContext.requestId);
     if (context != _currentContext) {
         [FlameLogger w:@"[AtNativeAdapter] load-success from a superseded context dropped"];
         [_drainingContexts removeObject:context];
