@@ -45,6 +45,7 @@
 | 5 | Demo(B-UI-R2) | 并发重载竞态 Taku offer 缓存（NO_OFFER 2/4） | 错峰重载（+负责人改并请求数=4 根治） |
 | 6 | Demo(B-UI-R2) | 自动验收封面 .constant 绑定→无法退出 | 真 @State 绑定 |
 | 7 | Demo(B-UI-R2) | 系统工具栏返回钮偶发不可达（KS 悬浮球漂移） | 页内 44pt 返回钮 |
+| 8 | Demo(B-UI-R2) | 退出重进永久卡"加载中" | FeedSlot 单例 bindRequested 残留 + 陈旧触发器抢先占死 didBind | load()/destroyAll() 重置（附录 6.x） |
 
 ## 5. 未决事项（如实披露）
 1. 横版媒体白屏：探针两例实锤=特定创意网络侧未投递媒体内容（内部子树空）；**待复现确认**口径保留，探针永久固化；
@@ -58,6 +59,16 @@
 - SDK：4727cae（工作区干净，正式字节 fda79093/bfbd044e 已恢复）
 - Demo：761feed（p1logs/ 负责人自持目录除外，干净）
 - 基线 bf29abc 三方未动
+
+## 6.x 附录（S3 开工对账补录，2026-11-28）
+
+本报告正文记录的 Git 基线（SDK 4727cae / Demo 761feed）为报告撰写时点；收口后、S3 开工前发生一次补充修复，对账如下：
+
+- **Demo 761feed → 3a84082「S2-R2 re-entry bind deadlock root cause」**：修复"退出重进后永久卡加载中"——FeedSlot 为跨页面单例，bindRequested 残留 true 使陈旧触发器在重进后素材未就绪时抢先绑定（此刻 ad/material 仍为 nil），占死新 Coordinator 的 didBind，真素材到达后被门禁永久挡死。修复 = load()/destroyAll() 重置 bindRequested。
+- **复验证据**（device-console-47.log）：退出→重进两轮对账 8 load / 8 render / 8 show / 4 destroyed / 0 error。
+- **最终 HEAD**：SDK 0548e60（4727cae 为其祖先）；Demo 3a84082。
+- **正式产物 SHA 未变**：fda79093 / bfbd044e（本轮零 SDK 产物变更）。
+- Demo adshurge-ios-demo.xcodeproj/project.pbxproj 存在 pod install UUID 漂移（未提交，S3 收口处理）。
 
 ## 7. S2 验收建议
 宿主自渲染（单条+信息流）在真机人工交互验收中全链达标：加载/素材/绑定/渲染/曝光/收益/点击跳转/返回/统一关闭/折叠/解绑销毁/多实例/页面退出全 PASS；两轮 SDK 通用缺陷修复（收益窗口+统一关闭）均有回归测试与双线构建背书。**建议 S2 通过验收进入 S3**（收益完整实现、视频事件平台确认、实击复验、文档正式化），由负责人批准后开工。
