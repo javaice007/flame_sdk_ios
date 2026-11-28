@@ -11,7 +11,8 @@
 // 默认"广告"字样兜底标签 tag（挂在包装视图上，不触碰宿主根视图子树）
 static NSInteger const kFlameAdBadgeTag = 20261128;
 
-@interface AtNativeSelfRenderBinder ()
+@interface AtNativeSelfRenderBinder () <UIGestureRecognizerDelegate>
+@property (nonatomic, strong, nullable) UITapGestureRecognizer *flameCloseGesture;
 @property (nonatomic, strong, readwrite) UIView *wrapperView;
 @property (nonatomic, strong) FlameNativeAdRenderSlots *slots;
 @property (nonatomic, strong) ATNativeAdOffer *offer;
@@ -318,6 +319,16 @@ static NSInteger const kFlameAdBadgeTag = 20261128;
         }
     }
 
+    // R2-A-FIX：Flame 受管关闭交互（官方契约调查结论：官方组件绑定/顺序已完全合规仍被
+    // 网络层"全卡片可点"规则劫持分类，故按优先级 B 由 Flame 管理独立合法的关闭交互）。
+    // 1) 在宿主关闭组件上安装 Flame 自己的 tap 手势（FLAME_USER_CLOSE 捕获）；
+    // 2) 将第三方注册在关闭组件与 ATNativeADView 上的 tap 手势 require-fail 指向 Flame 手势
+    //    （官方公共仲裁 API requireGestureRecognizerToFail:，不移除任何第三方手势）；
+    // 3) Flame 手势在 teardown 时准确移除（Flame 注册的事件只由 Flame 清理）。
+    if (slots.dislikeButton != nil && self.userCloseHandler != nil) {
+        [self fl_installManagedCloseInteractionOnButton:slots.dislikeButton inAdView:nativeADView];
+    }
+
     [FlameLogger i:[NSString stringWithFormat:@"[AtNativeBinder][%@] render committed: ADFrame=%@ media=%@ clickables=%lu rootWasInContainer=%@",
                     self.renderId, NSStringFromCGRect(config.ADFrame),
                     mediaView != nil ? @"YES" : @"NO",
@@ -326,11 +337,62 @@ static NSInteger const kFlameAdBadgeTag = 20261128;
     return YES;
 }
 
+#pragma mark - R2-A-FIX Flame 受管关闭交互
+
+- (void)fl_installManagedCloseInteractionOnButton:(UIButton *)button inAdView:(ATNativeADView *)adView {
+    if (button == nil || adView == nil) { return; }
+
+    // 幂等：重绑时先移除上一轮 Flame 手势（Flame 注册的事件只由 Flame 清理）
+    [self fl_removeManagedCloseGesture];
+
+    __weak typeof(self) weakSelf = self;
+    UITapGestureRecognizer *flameCloseTap =
+        [[UITapGestureRecognizer alloc] initWithTarget:weakSelf action:@selector(fl_handleManagedCloseTap:)];
+    flameCloseTap.cancelsTouchesInView = YES;
+    flameCloseTap.delegate = self;
+    [button addGestureRecognizer:flameCloseTap];
+    self.flameCloseGesture = flameCloseTap;
+
+    // 竞争仲裁：第三方注册在关闭组件与 ATNativeADView 上的 tap 手势一律 require-fail
+    // 指向 Flame 手势（官方公共仲裁 API；不移除第三方手势，仅 ✕ 区域让路）。
+    // ✕ 区域之外的点击链路不受影响（requirement 只作用于双方都收到的同一条触摸）。
+    NSMutableArray<UIGestureRecognizer *> *competitors = [NSMutableArray array];
+    for (UIGestureRecognizer *g in button.gestureRecognizers) {
+        if (g != flameCloseTap && [g isKindOfClass:[UITapGestureRecognizer class]]) {
+            [competitors addObject:g];
+        }
+    }
+    for (UIGestureRecognizer *g in adView.gestureRecognizers) {
+        if ([g isKindOfClass:[UITapGestureRecognizer class]]) {
+            [competitors addObject:g];
+        }
+    }
+    for (UIGestureRecognizer *g in competitors) {
+        [g requireGestureRecognizerToFail:flameCloseTap];
+    }
+    [FlameLogger i:[NSString stringWithFormat:@"[AtNativeBinder][%@] managed close installed (competitors=%lu)",
+                    self.renderId, (unsigned long)competitors.count]];
+}
+
+- (void)fl_handleManagedCloseTap:(UITapGestureRecognizer *)gr {
+    if (gr.state != UIGestureRecognizerStateEnded) { return; }
+    [FlameLogger i:[NSString stringWithFormat:@"[AtNativeBinder][%@] user close captured (source=FLAME_USER_CLOSE)", self.renderId]];
+    if (self.userCloseHandler) { self.userCloseHandler(); }
+}
+
+- (void)fl_removeManagedCloseGesture {
+    if (self.flameCloseGesture != nil) {
+        [self.flameCloseGesture.view removeGestureRecognizer:self.flameCloseGesture];
+        self.flameCloseGesture = nil;
+    }
+}
+
 #pragma mark - Teardown（幂等）
 
 - (void)teardown {
     if (_tornDown) { return; }
     _tornDown = YES;
+    [self fl_removeManagedCloseGesture];
     [_pendingImageTokens removeAllObjects];
     _mountedMediaView = nil;
     [self.wrapperView removeFromSuperview];

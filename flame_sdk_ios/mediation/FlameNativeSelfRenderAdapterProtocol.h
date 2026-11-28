@@ -39,6 +39,9 @@ NS_SWIFT_NAME(FlameNativeSelfRenderEventSink)
 - (void)selfRenderAdapterDidClickAd;
 /// 用户点击 SDK 关闭组件（→ 关闭流程 + onAdClosed 恰一次）
 - (void)selfRenderAdapterDidTapClose;
+/// R2-A-FIX：FLAME_USER_CLOSE —— Flame 受管关闭组件收到真实用户关闭操作
+/// （与 PLATFORM_CLOSE 分开的事件通道；两者进入 Impl 同一关闭处理入口，统一交付 onAdClosed 恰一次）
+- (void)selfRenderAdapterUserCloseRequested;
 /// 视频开始（→ onAdVideoStart；不改变状态）
 - (void)selfRenderAdapterVideoStart;
 /// 视频结束（→ onAdVideoEnd；D1：不等于关闭，不自动移除）

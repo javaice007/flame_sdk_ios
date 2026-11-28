@@ -42,6 +42,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)selfRenderAdapterDidShowAd;
 - (void)selfRenderAdapterDidClickAd;
 - (void)selfRenderAdapterDidTapClose;
+- (void)selfRenderAdapterUserCloseRequested;
 - (void)selfRenderAdapterVideoStart;
 - (void)selfRenderAdapterVideoEnd;
 - (void)selfRenderAdapterDetailClosed;
@@ -173,6 +174,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)emitShow;
 - (void)emitClick;
 - (void)emitClose;
+- (void)emitUserClose;
 - (void)emitVideoStart;
 - (void)emitVideoEnd;
 - (void)emitDetailClosed;

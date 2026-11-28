@@ -754,6 +754,12 @@
         return [self->_boundRoots containsObject:rootView];
     }];
 
+    // R2-A-FIX：Flame 受管关闭组件 → 适配器 → Impl 统一关闭入口（FLAME_USER_CLOSE）
+    __weak typeof(self) weakSelf = self;
+    _binder.userCloseHandler = ^{
+        [weakSelf selfRenderBinderUserCloseRequested];
+    };
+
     BOOL terminal = NO;
     BOOL ok = [_binder bindWithTerminalFailureOut:&terminal];
     if (!ok) {
@@ -821,6 +827,13 @@
     // 关闭流程：先完成资源清理（状态提交在 Impl），再通知 sink
     [self teardownRenderRound];
     [self.selfRenderSink selfRenderAdapterDidTapClose];
+}
+
+- (void)selfRenderBinderUserCloseRequested {
+    if (self.selfRenderSink == nil || _destroyed || _renderContext == nil) { return; }
+    // 与 PLATFORM_CLOSE 同款：先完成资源清理（状态提交在 Impl），再通知 sink 统一入口
+    [self teardownRenderRound];
+    [self.selfRenderSink selfRenderAdapterUserCloseRequested];
 }
 
 - (void)adapterRenderContext:(AtNativeSelfRenderRenderContext *)context videoStartAdView:(ATNativeADView *)adView placementID:(NSString *)placementID extra:(NSDictionary *)extra {

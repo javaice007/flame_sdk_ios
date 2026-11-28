@@ -98,6 +98,7 @@
 - (void)emitShow { [self.selfRenderSink selfRenderAdapterDidShowAd]; }
 - (void)emitClick { [self.selfRenderSink selfRenderAdapterDidClickAd]; }
 - (void)emitClose { [self.selfRenderSink selfRenderAdapterDidTapClose]; }
+- (void)emitUserClose { [self.selfRenderSink selfRenderAdapterUserCloseRequested]; }
 - (void)emitVideoStart { [self.selfRenderSink selfRenderAdapterVideoStart]; }
 - (void)emitVideoEnd { [self.selfRenderSink selfRenderAdapterVideoEnd]; }
 - (void)emitDetailClosed { [self.selfRenderSink selfRenderAdapterDetailClosed]; }

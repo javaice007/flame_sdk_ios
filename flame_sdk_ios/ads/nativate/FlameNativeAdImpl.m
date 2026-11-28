@@ -486,16 +486,31 @@
 
 - (void)selfRenderAdapterDidTapClose {
     [self runOnMain:^{
-        // 关闭流程：适配器已完成资源清理；状态先提交、回调后派发（恰一次）
-        if (self.selfRenderState != FlameNativeSelfRenderStateRendering &&
-            self.selfRenderState != FlameNativeSelfRenderStateRendered) {
-            return;
-        }
-        [self transitionToState:FlameNativeSelfRenderStateReleased];
-        [FlameLogger i:@"[NativeSelfRender] onAdClosed (user tapped SDK close)"];
-        [self deliverToHostOnMain:^(id<FlameNativeListener> listener) {
-            [listener onAdClosed];
-        }];
+        [self processUnifiedSelfRenderCloseWithSource:@"PLATFORM_CLOSE"];
+    }];
+}
+
+- (void)selfRenderAdapterUserCloseRequested {
+    [self runOnMain:^{
+        [self processUnifiedSelfRenderCloseWithSource:@"FLAME_USER_CLOSE"];
+    }];
+}
+
+/// R2-A-FIX 统一关闭入口：PLATFORM_CLOSE（Taku didTapCloseButtonInAdView）与
+/// FLAME_USER_CLOSE（Flame 受管关闭组件真实用户操作）合一；状态校验 + 单次交付去重；
+/// 解绑/销毁/视频结束/详情页关闭均不进入本入口（不伪造 onAdClosed）。
+- (void)processUnifiedSelfRenderCloseWithSource:(NSString *)source {
+    if (self.selfRenderState != FlameNativeSelfRenderStateRendering &&
+        self.selfRenderState != FlameNativeSelfRenderStateRendered) {
+        [FlameLogger i:[NSString stringWithFormat:@"[NativeSelfRender] close dropped (state=%@, source=%@)",
+                      [self stateName:self.selfRenderState], source]];
+        return;
+    }
+    // 状态先提交（Released 具有幂等护栏），回调后派发（恰一次）
+    [self transitionToState:FlameNativeSelfRenderStateReleased];
+    [FlameLogger i:[NSString stringWithFormat:@"[NativeSelfRender] onAdClosed (source=%@)", source]];
+    [self deliverToHostOnMain:^(id<FlameNativeListener> listener) {
+        [listener onAdClosed];
     }];
 }
 

@@ -52,8 +52,16 @@ typedef NS_ENUM(NSInteger, AtNativeBindValidationError) {
 
 /// 执行绑定、素材/图片/媒体绑定、点击注册、渲染提交与挂载。
 /// YES = 已提交并挂载；NO = 失败（已完成资源清理）。
-/// @param isTerminalFailure out：YES = B 类失败（Offer 已作废）；NO = A 类（可修正重绑）
+/// @param isTerminalFailure out：YES = B 类失败（Slot 布局类可修正重绑；Offer 作废类= B 类）
 - (BOOL)bindWithTerminalFailureOut:(nullable BOOL *)isTerminalFailure;
+/// R2-A-FIX：Flame 受管关闭交互。用户点击宿主注册的关闭组件时由 Binder 捕获，
+/// 经 userCloseHandler 上抛至适配器 → Impl 统一关闭入口（FLAME_USER_CLOSE）。
+/// 竞争处理：第三方（Taku/网络层）注册在同一关闭组件及广告视图上的 tap 手势
+/// 通过 requireGestureRecognizerToFail: 指向 Flame 手势（官方公共仲裁 API，
+/// 不移除第三方手势）；Flame 手势在 teardown/unbind 时准确移除。
+@property (nonatomic, copy, nullable) void (^userCloseHandler)(void);
+
+
 
 /// 包装视图（已挂载到 containerView；含默认"广告"字样兜底）
 @property (nonatomic, strong, readonly) UIView *wrapperView;
