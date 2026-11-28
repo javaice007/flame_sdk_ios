@@ -920,8 +920,10 @@
 }
 
 - (void)adapterContext:(AtNativeSelfRenderRequestContext *)context didFinishLoadingADWithPlacementID:(NSString *)placementID {
+    #if DEBUG
     NSLog(@"[FlameSDK][S2Diag] adapterContext:didFinishLoading match=%d ctx=%@ current=%@",
           context == _currentContext, context.requestId, _currentContext.requestId);
+    #endif
     if (context != _currentContext) {
         [FlameLogger w:@"[AtNativeAdapter] load-success from a superseded context dropped"];
         [_drainingContexts removeObject:context];

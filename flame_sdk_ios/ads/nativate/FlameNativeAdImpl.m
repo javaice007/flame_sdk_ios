@@ -361,7 +361,9 @@
 #pragma mark - FlameNativeSelfRenderEventSink (from TK adapter)
 
 - (void)selfRenderAdapterDidLoad {
+    #if DEBUG
     NSLog(@"[FlameSDK][S2Diag] Impl.didLoad entered state=%d thread=%@", (int)self.selfRenderState, [NSThread isMainThread] ? @"main" : @"bg");
+    #endif
     [self runOnMain:^{
         if (self.selfRenderState != FlameNativeSelfRenderStateLoading) {
             [FlameLogger w:[NSString stringWithFormat:@"[NativeSelfRender] load callback ignored (state=%@)",
