@@ -1,0 +1,127 @@
+# AnyThinkiOS 6.5.84 (TK core) — Native-related header evidence
+# generated: 2026-11-28 09:17:25 CST
+# source: repo build-time Pods dir (gitignored, produced by 'pod install' from tracked Podfile: pod 'AnyThinkiOS','6.5.84')
+# root: Pods/AnyThinkiOS/core/AnyThinkSDK.xcframework/ios-arm64/AnyThinkSDK.framework
+
+## version evidence
+Podfile.lock/Manifest.lock line: 2:  - AnyThinkiOS (6.5.84):
+Podfile.lock SPEC CHECKSUMS (AnyThinkiOS): e8fc178732a3e65da9a54e476a36c7a6a31446ca   (cache dir suffix 6.5.84-e8fc1 = first 5 hex of this checksum)
+binary: Mach-O 64-bit dynamically linked shared library arm64
+binary size: 3777624 bytes
+binary version strings (^UA_x.y.z$): UA_6.5.84 
+924af3dcc0dbf7e2fb5fc52a17744134b9e5df673e64c5150383aeb81020ff38  Pods/AnyThinkiOS/core/AnyThinkSDK.xcframework/ios-arm64/AnyThinkSDK.framework/AnyThinkSDK
+924af3dcc0dbf7e2fb5fc52a17744134b9e5df673e64c5150383aeb81020ff38  ~/Library/Caches/CocoaPods/Pods/Release/AnyThinkiOS/6.5.84-e8fc1/core/AnyThinkSDK.xcframework/ios-arm64/AnyThinkSDK.framework/AnyThinkSDK
+framework CFBundleShortVersionString: 1.0 (framework plist does not carry SDK version; UA_ string above is the version evidence)
+umbrella AnyThinkSDK.h imports: 131 (no AnyThinkNative/AnyThinkNative.h in 6.5.84: 0)
+PrivacyInfo.xcprivacy present: 1
+
+## SHA-256 of Native-related headers (ios-arm64 slice)
+5a1db6067c715b239f2714493638a7bb8cd22d850146e4d7ffc1553874aaa960  ATAdManager+Native.h  (99 lines)
+b72f9a8c89717e2e812644d2d7f11af3560d5f7fcf741bd8c68e56f614fa1cf4  ATNativeAdOffer.h  (38 lines)
+7bee0a312c52c454492e13c9263772e75f6020be79de1558c6eba0c427168d49  ATNativeMaterialProtocol.h  (135 lines)
+7abb44c82e3f456ea3ecce81f606b990b55cbc21a89af5ea98da3fd6cd60125d  ATNativeADView.h  (206 lines)
+e2e58a558030ea4ebc91f19461dc50c6a285455a3454f0bf84496961f42182f7  ATNativeADDelegate.h  (83 lines)
+9c8ed6476fb3836dde9b9e7c858c2d0e2a6d2572d68f2fdad3dcadb91c00b542  ATNativeADConfiguration.h  (49 lines)
+9ddc319043355f462754a7887b5a19abbfb1ffd63cff92c1475b6b021b7a5342  ATNativePrepareInfo.h  (40 lines)
+5b0fc965573131c6e6ec0c0b097a9b2de9249a4ff0934bfe4acfecddfdbc6854  ATAdLoadingDelegate.h  (62 lines)
+bcfbc0a10b2ee3f01d9ff5cf1abcb73455317cd2ec62dc0d403cb4bda9cdcb2b  ATAdEnums.h  (396 lines)
+d92a4223528343f8507512de8b11a8efaefc9007be8590c6ed272de9f48aa495  ATAPI.h  (447 lines)
+daa6c27de3efedef90de9a984b7336267bc38696569b9ea39f81c702e7519a3b  ATAdManager.h  (110 lines)
+34041023834ed5735657df75703ba116f0cb4f956a09e73af3c1a949732a59c1  ATAdCustomFilter.h  (53 lines)
+c22094ef562a5658bedfeb6ec93823d3d4728c03b18b9b9dd76de60313d50471  ATSDKGlobalSetting.h  (247 lines)
+02d4fd1a8a6bfbb3116f3886a011ab76d6612496aa717c429caf263329bfbcb2  ATNativeBannerView.h  (49 lines)
+7c314fb0819697c5d529221c97dbc1a713f64d93d61c5da80e6d10860b657f34  ATNativeAd.h  (127 lines)
+0cfeee809e2d3eca256d81ff2b0f36230f3211928e4c8274323b56ba88437646  ATNativeRendering.h  (95 lines)
+1ca090022619510ab0936087477902c3d70b4174f9fd339821b0839275dac12e  ATNativeAdRenderConfig.h  (29 lines)
+7e4148cf3f793635b0cb82a7d97961e0fb43628e2dbe92ac866e7d984a64cf1c  ATNativeAdNetworkViewConfig.h  (23 lines)
+3111c379d5047637189ce8ddd61efdc4d89b15ad965c4a259f029ab803350180  ATNativeADCache.h  (37 lines)
+b7cb9b86c67837bd03ba3d4bcc4a4c92c7c1b5c989c4897ebb2465619b63b60b  ATImageLoader.h  (68 lines)
+30268394dbd910313274d6ddf48cc7baf59251053421f4fbc5161e17ac3fd3fa  AnyThinkSDK.h  (164 lines)
+
+## Key API lines (file:line)
+50:extern NSString *const kATExtraInfoNativeAdSizeKey;//the value has to be an NSValue wrapped CGSize object.
+51:extern NSString *const kATExtraInfoNativeAdTypeKey;//The value is requried for GDT native ad and has to be an NSNumber warpped ATGDTNativeAdType(NSInteger); Pass @(ATGDTNativeAdTypeTemplate)(@1) for template ads and @(ATGDTNativeAdTypeSelfRendering)(@2) for self rendering ads.
+58:extern NSString *const kATNativeAdSizeToFitKey;
+70:- (nullable ATNativeAdOffer *)getNativeAdOfferWithPlacementID:(NSString *)placementID;
+75:- (nullable ATNativeAdOffer *)getNativeAdOfferWithPlacementID:(NSString *)placementID
+78:- (nullable ATNativeAdOffer *)getNativeAdOfferWithPlacementID:(NSString *)placementID
+82:- (BOOL)nativeAdReadyForPlacementID:(NSString *)placementID;
+86:- (ATCheckLoadModel *)checkNativeLoadStatusForPlacementID:(NSString *)placementID;
+89:- (nullable NSArray<NSDictionary *> *)getNativeValidAdsForPlacementID:(NSString *)placementID;
+94:- (void)entryNativeScenarioWithPlacementID:(NSString *)placementID
+23:@property(nonatomic, readonly) id <ATNativeMaterialProtocol>nativeAd;
+27:@property(nonatomic, readonly) NSInteger networkFirmID;
+31:@property(nonatomic, readonly) NSDictionary *adOfferInfo;
+33:- (void) rendererWithConfiguration:(ATNativeADConfiguration*)configuration selfRenderView:(UIView *_Nullable)selfRenderView nativeADView:(ATNativeADView *)nativeADView;
+48: * Subclasses are expected to call super when overriding willMoveToSuperview: because it it within this method the base class kick off the rendering process.
+77:-(ATNativeADView*)embededAdView;
+125:- (void)destroyNative;
+139:- (ATNativeAdRenderType)getCurrentNativeAdRenderType;
+152:- (void)prepareWithNativePrepareInfo:(ATNativePrepareInfo *)nativePrepareInfo;
+154:- (nullable UIView *)getMediaView;
+174:- (instancetype)initWithConfiguration:(ATNativeADConfiguration*)configuration currentOffer:(ATNativeAdOffer *)currentOffer placementID:(NSString*)placementID;
+176:- (void)updateAdViewConfiguration:(ATNativeADConfiguration*)configuration currentOffer:(ATNativeAdOffer *)currentOffer placementID:(NSString*)placementID;
+178:- (void)registerClickableViewArray:(NSArray *)registerClickViewArray;
+45:@property(nonatomic, strong, nullable) NSDictionary *logoSet;
+47:@property(nonatomic, strong, nullable) UIView *logoView;
+50:@property(nonatomic, strong, nullable) NSString *logoUrl;
+71:@property(nonatomic, strong, nullable) NSArray<NSString *> *imageList;
+77:@property (nonatomic, assign) CGFloat videoAspectRatio;
+81:@property(nonatomic, assign) ATNativeAdInteractionType interactionType;
+101:/// The domain. only for Yandex native
+102:@property(nonatomic, strong, nullable) NSString *domain;
+104:/// The warning. only for Yandex native
+105:@property(nonatomic, strong, nullable) NSString *warning;
+108:@property(nonatomic, assign) BOOL isExpressAd; // affirm by scy 删除 替换成 ATNativeAdRenderType
+118:@property(nonatomic, assign) ATNativeAdRenderType nativeAdRenderType;
+120:@property(nonatomic, assign) ATAdMaterialFormat nativeMaterialFormat;
+125:- (nullable UIView *)getSliderViewWithConfig:(ATNativeAdNetworkViewConfig *)config;
+127:- (nullable UIView *)getShakeViewWithConfig:(ATNativeAdNetworkViewConfig *)config;
+ATAdLoadingDelegate.h:17:- (void)didFinishMultipleLoadingADWithPlacementID:(NSString *)placementID
+ATAdLoadingDelegate.h:24:- (void)didFinishLoadingADWithPlacementID:(NSString *)placementID;
+ATAdLoadingDelegate.h:29:- (void)didFailToLoadADWithPlacementID:(NSString*)placementID
+ATAdLoadingDelegate.h:32:@optional
+ATAdLoadingDelegate.h:33:- (void)didRevenueForPlacementID:(NSString *)placementID
+ATAdLoadingDelegate.h:38:- (void)didStartLoadingADSourceWithPlacementID:(NSString *)placementID
+ATAdLoadingDelegate.h:41:- (void)didFinishLoadingADSourceWithPlacementID:(NSString *)placementID
+ATAdLoadingDelegate.h:44:- (void)didFailToLoadADSourceWithPlacementID:(NSString*)placementID
+ATAdLoadingDelegate.h:49:- (void)didStartBiddingADSourceWithPlacementID:(NSString *)placementID
+ATAdLoadingDelegate.h:53:- (void)didFinishBiddingADSourceWithPlacementID:(NSString *)placementID
+ATAdLoadingDelegate.h:57:- (void)didFailBiddingADSourceWithPlacementID:(NSString*)placementID
+ATNativeADDelegate.h:20:- (void)didShowNativeAdInAdView:(ATNativeADView *)adView
+ATNativeADDelegate.h:25:- (void)didClickNativeAdInAdView:(ATNativeADView *)adView
+ATNativeADDelegate.h:29:@optional
+ATNativeADDelegate.h:32:- (void)didStartPlayingVideoInAdView:(ATNativeADView *)adView
+ATNativeADDelegate.h:37:- (void)didEndPlayingVideoInAdView:(ATNativeADView *)adView
+ATNativeADDelegate.h:42:- (void)didTapCloseButtonInAdView:(ATNativeADView *)adView
+ATNativeADDelegate.h:48:- (void)didCloseDetailInAdView:(ATNativeADView *)adView
+ATNativeADDelegate.h:54:- (void)didDeepLinkOrJumpInAdView:(ATNativeADView *)adView
+ATNativeADDelegate.h:60:- (void)didEnterFullScreenVideoInAdView:(ATNativeADView *)adView
+ATNativeADDelegate.h:65:- (void)didExitFullScreenVideoInAdView:(ATNativeADView *)adView
+ATNativeADDelegate.h:70:- (void)didActRewardCompleteInAdView:(ATNativeADView *)adView
+ATNativeADDelegate.h:76:- (void)didActRewardTimerUpdateInAdView:(ATNativeADView *)adView
+278:typedef NS_ENUM(NSInteger, ATNativeAdRenderType) {
+279:    ATNativeAdRenderSelfRender = 1,
+280:    ATNativeAdRenderExpress = 2,
+23:extern NSString *const kATADDelegateExtraNetworkFirmIdKey;
+27:extern NSString *const kATADDelegateExtraAdSourcePriceKey;
+38:extern NSString *const kATADDelegateExtraIDKey; // a unique ID generated for each impression
+39:extern NSString *const kATADDelegateExtraAdunitIDKey; // TopOn placement ID
+40:extern NSString *const kATADDelegateExtraPublisherRevenueKey; // impression revenue
+41:extern NSString *const kATADDelegateExtraCurrencyKey; // currency unit, for example: "USD"
+42:extern NSString *const kATADDelegateExtraCountryKey; // country code, for example: "CN"
+43:extern NSString *const kATADDelegateExtraFormatKey; // ad source types
+44:extern NSString *const kATADDelegateExtraPrecisionKey; // eCPM precision
+58:extern NSString *const kATADDelegateExtraNetworkNameKey;
+126:extern NSString *const kATCustomDataIAPCurrencyKey;//string
+171:- (void)setDeniedUploadInfoArray:(NSArray *)uploadInfoArray;
+190:- (void)removeAllCacheWithPlacementId:(NSString *)placementId;
+191:- (void)removeAllCacheWithPlacementId:(NSString *)placementId index:(NSInteger)index;
+192:- (void)removeAllCacheWithPlacementId:(NSString *)placementId adInfoDictArray:(NSArray<NSDictionary *> *)adInfoDictArray;
+214:- (void)addFilter:(ATAdCustomFilter *)filter forPlacementID:(NSString *)placementID;
+237:- (void)setAdSourceCustomizeFillterPlacementIDArray:(NSArray <NSString *> *)placementIDArray;
+22:+ (instancetype)shareLoader;
+31:- (void)loadImageWithURL:(NSURL *)URL completion:(void(^)(UIImage *image, NSError *error))completion;
+38:- (UIImage *)getImageWithURL:(NSURL *)URL;
+45:- (void)newLoadImageWithURL:(NSString *)imageUrl completion:(void(^)(UIImage *image, NSError *error))completion;
+66:- (BOOL)isValidResourceInCache:(NSString *)imageUrl;

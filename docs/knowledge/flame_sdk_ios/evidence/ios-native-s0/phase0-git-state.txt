@@ -1,0 +1,74 @@
+# IOS-NATIVE-S0 Phase 0 Git state evidence
+# generated: 2026-11-28 09:17:09 CST
+# repo: /Users/khj/Documents/code/97_ad/ios/flame_ios_sdk
+
+## $ git rev-parse --show-toplevel
+/Users/khj/Documents/code/97_ad/ios/flame_ios_sdk
+
+## $ git branch --show-current
+feature/ios-taku-native-self-render
+
+## $ git log -1 --oneline
+bf29abc docs(ios): close 1.1.1 release
+
+## $ git status --short --branch
+## feature/ios-taku-native-self-render...origin/feature/ios-taku-native-self-render
+?? docs/knowledge/flame_sdk_ios/evidence/
+
+## $ git remote -v
+distribution	https://github.com/javaice007/flame_sdk_ios.git (fetch)
+distribution	https://github.com/javaice007/flame_sdk_ios.git (push)
+origin	https://gitee.com/toowe-admin/flame_ios_sdk.git (fetch)
+origin	https://gitee.com/toowe-admin/flame_ios_sdk.git (push)
+
+## $ git worktree list
+/Users/khj/Documents/code/97_ad/ios/flame_ios_sdk  bf29abc [feature/ios-taku-native-self-render]
+/private/tmp/flame_ios_lingye_release_build        f320e9b (detached HEAD) prunable
+/private/tmp/p0gta_clean                           0c56d5a (detached HEAD) prunable
+/private/tmp/p0h_release                           6cff1ea (detached HEAD) prunable
+/private/tmp/p102_audit                            8bb8920 (detached HEAD) prunable
+/private/tmp/p1_102_clean                          36fb2ad (detached HEAD) prunable
+
+## $ git stash list
+(empty)
+
+## baseline heads (local / origin gitee / distribution github)
+local       release/ios-dual-line = bf29abc5d4a28a197245ba8a95ddfb299cfe50cd
+origin      release/ios-dual-line = bf29abc5d4a28a197245ba8a95ddfb299cfe50cd
+distribution release/ios-dual-line = bf29abc5d4a28a197245ba8a95ddfb299cfe50cd
+
+## $ git rev-list --left-right --count release/ios-dual-line...origin/release/ios-dual-line   (left=local-only right=origin-only)
+0	0
+
+## feature branch
+local  feature/ios-taku-native-self-render = bf29abc5d4a28a197245ba8a95ddfb299cfe50cd
+remote origin/feature/ios-taku-native-self-render = bf29abc5d4a28a197245ba8a95ddfb299cfe50cd
+upstream = origin/feature/ios-taku-native-self-render
+merge-base(HEAD, origin/release/ios-dual-line) = bf29abc5d4a28a197245ba8a95ddfb299cfe50cd
+created (local clock at creation) = 2026-11-28 09:08:10 CST
+
+## $ git branch -vv (abridged: divergence vs baseline, left=branch-only right=baseline-only)
+0	84  feat/tb_adapter
+0	86  feat/tk_adapter
+23	27  feature/ios-lingye-tobid-coexist-release
+0	0  feature/ios-taku-native-self-render
+0	3  fix/ios-baidu-crash-1.1.1
+0	104  main
+1	106  master
+2	0  release/ios-1.1.1-small.1
+0	0  release/ios-dual-line
+3	27  research/ios-lingye-edata-rootcause
+2	27  research/ios-lingye-tobid-coexistence
+3	27  research/ios-lingye-tobid-dependency-closure
+21	27  research/ios-tobid-xcode15-compat
+21	27  research/ios-xcode26-tobid-compat
+0	0  test/ios-five-sources-size
+3	4  upgrade/ios-taku-6.5.84
+
+## unmerged Taku-upgrade docs-only commits on upgrade/ios-taku-6.5.84 (NOT in baseline)
+81ccaa8 docs(ios): native Current+Next demo acceptance — preload PASS, show-idempotency fix, KS landing bridge, Baidu splash crash logged
+09f37bd docs(ios): evaluation — same-page native material replacement issue (pending ops config test)
+5d52178 docs(ios): evaluation proposal — short-drama native feed demo optimization (pending GPT review)
+
+## baseline does not contain feature-branch-only commits
+baseline-only vs feature: 0	0

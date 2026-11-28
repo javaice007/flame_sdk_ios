@@ -1,0 +1,102 @@
+# Size baseline (raw, uncompressed, arm64 slice, pre-link) — reference numbers only
+# generated: 2026-11-28 09:17:55 CST
+# WARNING: raw third-party sizes are NOT the host-app increment. Linked/striped/compressed increments must be measured in IOS-NATIVE-S5
+#            (the only measured host-app increment available today is the five-source I2 result, see bottom).
+
+## A. Published Flame artifacts (repo tree @ baseline bf29abc, version 1.1.1)
+TK ios-arm64: current ar archive size=932864 sha256=fda790932f0b7f31… public_headers=10
+TK ios-x86_64-simulator: current ar archive size=927048 sha256=bc466231f28174f7… public_headers=10
+TB ios-arm64: current ar archive size=972464 sha256=bfbd044e56111024… public_headers=10
+TB ios-x86_64-simulator: current ar archive size=974560 sha256=795d4e6f0374966c… public_headers=10
+TK archive minos/sdk per member (otool -l):  28 sdk 26.0; 28 minos 13.0;
+TK archive members: 29
+
+## B. TK archive member sizes (bytes) — basis for glue-code growth estimate
+   90784  FlameSdk.o
+   89104  AtBannerAdapter.o
+   88416  AtNativeAdapter.o
+   54912  FlameConfigManager.o
+   47056  AtRewardAdapter.o
+   46344  AtNativeSelfRenderView.o
+   44720  AtSplashAdapter.o
+   43680  AtInterstitialAdapter.o
+   31920  FlameBannerAdImpl.o
+   31064  FlameTKProvider.o
+   30816  FlameNativeAdImpl.o
+   29024  FlameConfigLocalStorage.o
+   26584  FlameInterstitialAdImpl.o
+   26160  FlameSplashAdImpl.o
+   25960  FlameRewardAdImpl.o
+   25152  FlameMediationRegistry.o
+   24968  FlameBannerAdMaterial.o
+   24600  FlameNetworkUtils.o
+   23888  FlameAppEntity.o
+   22536  FlameMediationRouter.o
+   21944  FlameAdapterManager.o
+   16384  FlameBannerAdRenderSlots.o
+   15040  FlameAesCryptoUtils.o
+   13320  __.SYMDEF
+   11872  FlameMd5SignatureUtils.o
+    8776  FlameUrlParamUtil.o
+    8504  FlameLogger.o
+    4392  FlameErrorCode.o
+    2400  flame_sdk_ios_vers.o
+
+## C. TK third-party raw arm64 sizes (CocoaPods cache, versions = 1.1.1 TK podspec matrix)
+AnyThinkiOS/6.5.84-e8fc1 | arm64 Mach-O files=1 | raw bytes=3777624 | AnyThinkSDK=3777624
+AnyThinkMediationAdxSmartdigimktCNAdapter/6.5.90.2.1-087ea | arm64 Mach-O files=1 | raw bytes=861592 | AnyThinkSmartdigimktCNAdapter=861592
+SmartdigimktCNSDK/6.5.90-e9c66 | (not in cache)
+AnyThinkMediationGromoreAdapter/7.8.0.5.2.1-828f4 | arm64 Mach-O files=1 | raw bytes=542800 | AnyThinkGromoreAdapter=542800
+AnyThinkMediationTTAdapter_Mix/7.8.0.5.2.1-7c47a | arm64 Mach-O files=1 | raw bytes=554208 | AnyThinkTTAdapter_Mix=554208
+AnyThinkMediationGDTAdapter/4.16.10.2.0-fbe41 | arm64 Mach-O files=1 | raw bytes=483144 | AnyThinkGDTAdapter=483144
+AnyThinkMediationKuaiShouAdapter/5.9.10.1.2.0-0eb6b | arm64 Mach-O files=1 | raw bytes=473568 | AnyThinkKuaiShouAdapter=473568
+AnyThinkMediationBaiduAdapter/10.070.2.0-29ef8 | arm64 Mach-O files=1 | raw bytes=434360 | AnyThinkBaiduAdapter=434360
+AnyThinkMediationMSAdapter/3.0.15.0.2.0-29765 | arm64 Mach-O files=1 | raw bytes=431704 | AnyThinkMSAdapter=431704
+AnyThinkMediationZYAdapter/2.6.10.7.2.0-db67a | arm64 Mach-O files=1 | raw bytes=321984 | AnyThinkZYAdapter=321984
+AnyThinkMediationBeiZiAdapter/5.5.6.0.2.0-75f9a | arm64 Mach-O files=1 | raw bytes=276912 | AnyThinkBeiZiAdapter=276912
+AnyThinkMediationFunlinkAdapter/2.9.0.3.3.2.0-f5961 | arm64 Mach-O files=1 | raw bytes=311464 | AnyThinkFunlinkAdapter=311464
+AnyThinkMediationSigmobAdapter/5.1.3.2.0-5ecdd | arm64 Mach-O files=1 | raw bytes=285832 | AnyThinkSigmobAdapter=285832
+AdGainSDK/4.2.7.1-77b85 | arm64 Mach-O files=1 | raw bytes=3860352 | AdGainSDK=3860352
+AdGainSDKTakuAdapter/4.2.7.1-b56e1 | arm64 Mach-O files=0 | raw bytes=0 |
+FSUnionAdSDK/1.0.8.0-a6285 | arm64 Mach-O files=1 | raw bytes=9281968 | FSUnionAdSDK=9281968
+--- network SDK versions present in cache (dir names) ---
+Ads-CN: 7.6.0.4-6bfc5 7.7.0.6-13a91 7.8.0.5-cef4f 7.8.0.7-d31bb 
+GDTMobSDK: 4.15.90-fdec3 4.16.10-21a1a 4.16.11-ee17c 
+KSAdSDK: 5.4.10.1-81517 5.9.10.1-9f788 
+BaiduMobAdSDK: 10.050-cc8a2 10.060-b6df3 10.061-52d78 10.070-dd399 
+MSMobAdSDKv3: 3.0.10.2-24f46 3.0.15.0-606e5 
+OctopusSDK: 2.6.10.7-e1168 2.6.4.29-d06fd 2.6.9.17-2eece 
+BeiZiSDK-iOS: 5.5.0.3-0814d 5.5.3.4-684ea 5.5.6.0-ee032 
+FunlinkSDK: 2.9.0.1.2-1beae 2.9.0.3.3-f805c 
+SmartdigimktCNSDK: 6.5.63-e5fdd 6.5.66-70a5e 6.5.72-d6813 6.5.90-9defd 
+SigmobAd-iOS: 5.1.3-c7ea0 
+OpenSSL-Universal: 3.6.2000-ecee7 
+
+## D. Network SDK raw arm64 sizes (TK 1.1.1 matrix: Ads-CN 7.8.0.5, GDT 4.16.10, KS 5.9.10.1, Baidu 10.070, MS 3.0.15.0, Octopus 2.6.10.7, BeiZi 5.5.6.0, Funlink 2.9.0.3.3, SmartdigimktCN 6.5.90, Sigmob 5.1.3)
+Ads-CN/7.8.0.5-cef4f | arm64 Mach-O files=4 | raw bytes=190789496 | ios-arm64/BUAdLive=1622104 ios-arm64/BUAdTestMeasurement=6643312 ios-arm64/BUAdSDK=164416168 ios-arm64/CSJMediation=18107912
+GDTMobSDK/4.16.10-21a1a | arm64 Mach-O files=4 | raw bytes=53772734 | ios-arm64_armv7/Tquic=5050728 ios-arm64/GDTMobSDK=12509968 Resources/Tquic=17481424 Resources/GDTMobSDK=18730614
+KSAdSDK/5.9.10.1-9f788 | arm64 Mach-O files=1 | raw bytes=29962600 | ios-arm64_armv7/KSAdSDK=29962600
+BaiduMobAdSDK/10.070-dd399 | arm64 Mach-O files=0 | raw bytes=0 |
+MSMobAdSDKv3/3.0.15.0-606e5 | arm64 Mach-O files=11 | raw bytes=125860744 | ios-arm64/AMPSMMeiShuAdapter=1156472 ios-arm64_armv7/MeiShuAdvertisingID=36576 ios-arm64_armv7/MeiShuDeprecatedAdAPI=227520 ios-arm64_armv7/MSAdMotion=238304 ios-arm64_armv7/MSAdSDK=114519368 ios-arm64/MSMUMUnionAdapter=202080 ios-arm64_armv7/CSJMMeiShuAdapter=2182712 ios-arm64/MSMPangleAdapter=350048 ios-arm64_armv7/TopOnMMeiShuAdapter=25864
+OctopusSDK/2.6.10.7-e1168 | arm64 Mach-O files=8 | raw bytes=21161848 | ios-arm64/OctAdSDK=6637040 ios-arm64/OctAdSDK=6673552 ios-arm64/OctAwmAdapterSDK=424944 ios-arm64/OctCore=5835320 ios-arm64/OctADSuyiAdapterSDK=375848 ios-arm64/OctGromoreAdapterSDK=343264 ios-arm64/OctAmpsAdapterSDK=483936 ios-arm64/OctTakuAdapterSDK=387944
+BeiZiSDK-iOS/5.5.6.0-ee032 | arm64 Mach-O files=1 | raw bytes=30617944 | ios-arm64/BeiZiSDK=30617944
+FunlinkSDK/2.9.0.3.3-f805c | arm64 Mach-O files=1 | raw bytes=9126840 | ios-arm64/FLinkAdSaas=9126840
+SmartdigimktCNSDK/6.5.90-9defd | arm64 Mach-O files=1 | raw bytes=5562368 | ios-arm64/SmartdigimktSDK=5562368
+SigmobAd-iOS/5.1.3-c7ea0 | arm64 Mach-O files=2 | raw bytes=60105168 | ios-arm64/WindFoundation=9832352 ios-arm64/WindSDK=50272816
+OpenSSL-Universal/3.6.2000-ecee7 | arm64 Mach-O files=12 | raw bytes=57775410 | ios-arm64/OpenSSL=5113136 watchos-arm64_arm64_32_armv7k/OpenSSL=14063936 tvos-arm64/OpenSSL=5113152 xros-arm64/OpenSSL=5078208 Versions/OpenSSL=10425616 Resources/OpenSSL=2170509 Versions/OpenSSL=10420224 Resources/OpenSSL=771242 Resources/OpenSSL=1538422 Resources/OpenSSL=771232 Resources/OpenSSL=771249 Resources/OpenSSL=1538484
+
+## E. Only MEASURED host-app increments available today (from project records; NOT re-measured in IOS-NATIVE-S0)
+I2 five-source trimmed closure (2026-11-04, unsigned arm64 Release zip IPA, decimal threshold 30,000,000):
+  TK dTOTAL = 29,416,834 B (PASS, margin 583,166 B); dOWN_TK = 5,808,778 B; dFIVE_TK = 23,608,056 B
+  TB dTOTAL = 38,323,715 B (FAIL by 8,323,715 B); dOWN_TB = 10,381,988 B; dFIVE_TB = 27,941,727 B
+  source: archived I2 report at .git/flame-small-worktree-archives/ios-1.1.1.small.1/i2-test-worktree/ (measurement/I2-SIZE-REPORT.md)
+IOS-NATIVE-S0 itself: NO incremental build executed (S0 is research-only). Glue growth in this report is an ESTIMATE derived from section B.
+
+## F. Notes / caveats on section D
+- Section D is a raw directory sum of Mach-O files whose path contains 'arm64' (simulator slices excluded). It is a MAGNITUDE reference only:
+  it can double-count bundled duplicates (e.g. GDTMobSDK ships both ios-arm64/ and Resources/ copies), include non-iOS slices that match the 'arm64' substring (OpenSSL-Universal watchos/tvos/xros),
+  and it is pre-link / unstripped / uncompressed. Do not treat it as IPA contribution.
+- BaiduMobAdSDK 10.070: plain static framework (not an xcframework, so the 'arm64' path filter missed it):
+  BaiduMobAdSDK.framework/BaiduMobAdSDK size=47809008 bytes [current ar archive]; section D line shows 0 for this reason only.
+- MSAdSDK, KSAdSDK, OpenSSL, AnyThinkSDK, SmartdigimktSDK, GDTMobSDK are dynamic frameworks embedded into the host app (see I2 toolchain notes); static archives are linked into the main executable.
+- Link Map analysis of the host app was NOT performed in IOS-NATIVE-S0 (no consumer build); scheduled for IOS-NATIVE-S5.
