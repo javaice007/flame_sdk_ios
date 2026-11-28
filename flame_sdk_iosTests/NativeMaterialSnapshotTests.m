@@ -34,6 +34,34 @@ static id SnapshotFromMaterial(id material, NSInteger firmId, NSString *firmName
 
 @implementation NativeMaterialSnapshotTests
 
+- (void)setUp {
+    [super setUp];
+    // S3-R1 根治：SnapshotFromMaterial 触发 Taku/注册表初始化，AnyThinkSDK 集成校验
+    // 在"未初始化即调用"时直接 exit(0)（宿主瞬死、无崩溃报告——exit-65 真因）。
+    // 测试环境按官方 API 预初始化 Taku（测试位凭证，与 Demo 一致），校验通过后不再退出。
+    if (NSClassFromString(@"ATAPI") != nil) {
+        Class atsdk = NSClassFromString(@"ATSDK");
+        id shared = [atsdk performSelector:NSSelectorFromString(@"sharedInstance")];
+        SEL startSel = NSSelectorFromString(@"startWithAppID:appKey:error:");
+        if ([shared respondsToSelector:startSel]) {
+            NSMethodSignature *sig = [atsdk instanceMethodSignatureForSelector:startSel];
+            NSInvocation *inv = [NSInvocation invocationWithMethodSignature:sig];
+            [inv setTarget:shared];
+            [inv setSelector:startSel];
+            NSString *appID = @"b64032443515";
+            NSString *appKey = @"11710c8515a6f980bf9578572cdf4844";
+            __unsafe_unretained id appIDArg = appID;
+            __unsafe_unretained id appKeyArg = appKey;
+            NSError *err = nil;
+            __unsafe_unretained NSError *errArg = err;
+            [inv setArgument:&appIDArg atIndex:2];
+            [inv setArgument:&appKeyArg atIndex:3];
+            [inv setArgument:&errArg atIndex:4];
+            [inv invoke];
+        }
+    }
+}
+
 - (FakeTakuNativeMaterial *)baseMaterial {
     FakeTakuNativeMaterial *m = [[FakeTakuNativeMaterial alloc] init];
     m.nativeAdRenderType = 1;    // ATNativeAdRenderSelfRender
