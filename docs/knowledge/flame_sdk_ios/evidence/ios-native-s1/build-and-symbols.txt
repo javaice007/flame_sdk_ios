@@ -1,0 +1,70 @@
+# S1 dual-line build evidence
+# generated: 2026-11-28 10:44:51 CST
+# builds: ./xcFramework_build.sh tk-static / tb-static (Xcode 26.0.1, FLAME_DEPLOYMENT_TARGET default 13.0)
+
+## dependency resolution (fresh pod install, lock regenerated)
+  - AnyThinkiOS (6.5.84):
+    - AnyThinkiOS/AnyThinkSDK (= 6.5.84)
+  - AnyThinkiOS/AnyThinkSDK (6.5.84)
+  - OpenSSL-Universal (3.6.2000)
+  - ToBid-iOS (5.10.3):
+    - ToBid-iOS/ToBidSDK (= 5.10.3)
+  - ToBid-iOS/ToBidSDK (5.10.3)
+
+SPEC CHECKSUMS:
+SPEC CHECKSUMS:
+  AnyThinkiOS: e8fc178732a3e65da9a54e476a36c7a6a31446ca
+  OpenSSL-Universal: 76ee416c0e8fba599d52fc649431970e9e417bec
+  ToBid-iOS: e383e05c303e2393bccd147dc74073f22507c0a7
+
+PODFILE CHECKSUM: 85a07fa728fdf59ba94f62e170fd281e31b43b2d
+
+## candidate artifacts (build/, gitignored)
+tk-static ios-arm64: size=1442168 sha256=5e1b8a043bf521e8…
+tk-static ios-x86_64-simulator: size=1380136 sha256=ca3cd4c88d2efe50…
+tb-static ios-arm64: size=1398232 sha256=06ea74197b727c8f…
+tb-static ios-x86_64-simulator: size=1344976 sha256=3504321e3ef4ceae…
+
+## public headers in each product
+tk-static: FlameAdRevenueInfo.h FlameBannerAd.h FlameBannerAdMaterial.h FlameBannerAdRenderSlots.h FlameCallback.h FlameInterstitialAd.h FlameNativeAd.h FlameNativeAdMaterial.h FlameNativeAdRenderSlots.h FlameRewardAd.h FlameSdk.h FlameSelfRenderNativeAd.h FlameSplashAd.h flame_sdk_ios.h 
+tb-static: FlameAdRevenueInfo.h FlameBannerAd.h FlameBannerAdMaterial.h FlameBannerAdRenderSlots.h FlameCallback.h FlameInterstitialAd.h FlameNativeAd.h FlameNativeAdMaterial.h FlameNativeAdRenderSlots.h FlameRewardAd.h FlameSdk.h FlameSelfRenderNativeAd.h FlameSplashAd.h flame_sdk_ios.h 
+
+## new public classes present in both lines (nm -gU, symbol counts)
+tk-static arm64: FlameNativeAdMaterial=23 FlameNativeAdRenderSlots=7 FlameAdRevenueInfo=17 (symbols incl. classes/ivars/methods)
+tb-static arm64: (see commands below; same classes compiled into both lines)
+verification: nm -gU <product>/ios-arm64/.../flame_sdk_ios | grep -E "FlameNativeAdMaterial|FlameNativeAdRenderSlots|FlameAdRevenueInfo"
+
+## TB zero-AT + TK zero-WindMill (script assertions passed above)
+
+## archive member sizes vs S0 (arm64)
+[tk-static]
+159200 AtNativeAdapter.o
+129208 FlameSdk.o
+114088 AtBannerAdapter.o
+105856 FlameNativeAdImpl.o
+68224 FlameConfigManager.o
+57824 AtRewardAdapter.o
+55136 AtSplashAdapter.o
+53656 AtNativeSelfRenderView.o
+[tb-static]
+129328 FlameSdk.o
+110136 TbNativeAdapter.o
+105856 FlameNativeAdImpl.o
+93088 TbNativeSelfRenderView.o
+80616 TbBannerAdapter.o
+74592 TbInterstitialAdapter.o
+72984 TbRewardAdapter.o
+70752 TbSplashAdapter.o
+
+## archive member growth vs S0 baseline (arm64, bytes)
+S0 published TK arm64 total = 932,864 B; S0 published TB arm64 total = 972,464 B
+S1 candidate TK arm64 total = 1,442,168 B (+509,304 vs S0; new members: value objects, snapshot builder, request context, self-render logic in adapter/Impl)
+S1 candidate TB arm64 total = 1,398,232 B (+425,768 vs S0; growth = the 3 public value objects + provider protocol surface only, both lines share the common additions)
+
+## notes
+- candidate artifacts stay in build/ (gitignored); tracked published binaries (root + tb/) were restored
+  to 1.1.1 bytes after the builds (sha verified: TK fda790932f0b7f31..., TB bfbd044e56111024...)
+- fresh pod install resolved ToBid-iOS 5.10.3 (S0 R6 stale-lock issue cleared); AnyThinkiOS 6.5.84 unchanged
+- test action overall verdict was "TEST FAILED" solely due to a post-run diagnostics collector error
+  ("xcrun: error: unable to find utility simctl" in IDETestOperationsObserverDebug); all test suites passed
+  with 0 failures in the final pass

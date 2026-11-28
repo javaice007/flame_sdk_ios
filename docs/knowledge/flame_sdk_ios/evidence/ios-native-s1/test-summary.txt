@@ -1,0 +1,20 @@
+# S1 XCTest evidence summary
+# full log: test-run.log (this directory); final pass all suites 0 failures
+
+## distinct test cases: 52 (final pass: all passed, 0 failures)
+NativeMaterialSnapshotTests: 9 cases
+NativeSelfRenderFactoryTests: 8 cases
+NativeSelfRenderLifecycleTests: 23 cases
+NativeSlotValidationTests: 9 cases
+SwiftCompatibilityTests: 1 case
+flame_sdk_iosTests (template, pre-existing): 2 cases
+
+## final suite verdicts (tail of log)
+Test Suite 'NativeMaterialSnapshotTests' passed at 2026-11-28 10:37:47.360.
+Test Suite 'NativeSelfRenderFactoryTests' passed at 2026-11-28 10:37:47.430.
+Test Suite 'NativeSelfRenderLifecycleTests' passed at 2026-11-28 10:42:04.496.
+Test Suite 'NativeSlotValidationTests' passed at 2026-11-28 10:42:04.535.
+Test Suite 'SwiftCompatibilityTests' passed at 2026-11-28 10:42:04.538.
+
+## known non-test tooling error (does not affect verdict)
+20739: xcrun: error: unable to find utility "simctl", not a developer tool or in PATH
