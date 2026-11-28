@@ -138,8 +138,35 @@
     XCTAssertNotNil(ad);
     XCTAssertTrue([ad conformsToProtocol:@protocol(FlameSelfRenderNativeAd)]);
     XCTAssertNil([ad material]);
-    [(id<FlameNativeAd>)ad destroy];   // 未触发任何 SDK 请求（未调用 load）
+    [(id<FlameNativeAd>)ad destroy];
     XCTAssertEqual(listener.errorCount, 0);
+}
+
+/// S5-P08 新旧并存与隔离：旧模板 Native 与新宿主自渲染实例并存，
+/// 销毁其一不影响另一实例（结构性隔离的自动化证据）。
+- (void)testLegacyNativeAndSelfRenderCoexistAndIsolate {
+    [self seedInitializedState];
+    id tk = [self.registry providerForPlatformCode:@"tk"];
+    [self.router activateProvider:tk];
+    FakeSelfRenderListener *srListener = [[FakeSelfRenderListener alloc] init];
+    MinimalNativeListener *legacyListener = [[MinimalNativeListener alloc] init];
+    // 旧工厂（模板 Native，接口不变）
+    id<FlameNativeAd> legacy = [FlameSdk createNativeAdWithViewController:[[UIViewController alloc] init]
+                                                             placementId:@"flame-native-test"
+                                                                listener:legacyListener];
+    // 新工厂（宿主自渲染）
+    id sr = [FlameSdk createSelfRenderNativeAdWithViewController:[[UIViewController alloc] init]
+                                                     placementId:@"flame-native-test"
+                                                        listener:srListener];
+    XCTAssertNotNil(legacy);
+    XCTAssertNotNil(sr);
+    // 自渲染实例先销毁
+    [(id<FlameNativeAd>)sr destroy];
+    XCTAssertEqual(srListener.errorCount, 0);
+    // 旧实例不受影响：仍可安全查询/销毁，无崩溃无错误回调
+    XCTAssertEqual(legacy.isReady, NO);   // 未 load，就绪态为 NO 属正常
+    [(id<FlameNativeAd>)legacy destroy];
+    XCTAssertEqual(legacyListener.errorCount, 0);
 }
 
 #if !FLAME_BUILD_TK  // S3：TK-only 测试镜像不编译 TB 胶水；TB 降级契约由 TB 线构建与符号隔离承担
