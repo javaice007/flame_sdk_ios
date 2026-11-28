@@ -1,7 +1,38 @@
 // IOS-NATIVE-S3 客户接入示例（Swift + SwiftUI 桥接 + 动态高度 + 页面级管理器）
-// 类型检查：swiftc -typecheck -F <framework 目录> SelfRenderNativeSwiftExample.swift
+// 类型检查（S5-P21，对最终候选 XCFramework 实测）：
+// DEVELOPER_DIR=<Xcode> xcrun swiftc -typecheck -sdk <iphoneos SDK> -target arm64-apple-ios13.0 -F <xcframework 所在目录> SelfRenderNativeSwiftExample.swift
 import SwiftUI
 import flame_sdk_ios
+
+// MARK: - 自足回调包装（客户侧内联定义即可；FlameNativeListener 全部回调 @optional）
+
+final class SelfRenderNativeListener: NSObject, FlameNativeListener {
+    var handleAdLoaded: (() -> Void)?
+    var handleAdError: ((String, String) -> Void)?
+    var handleAdShow: (() -> Void)?
+    var handleAdClicked: (() -> Void)?
+    var handleAdClosed: (() -> Void)?
+    var handleAdMaterialReady: ((FlameNativeAdMaterial) -> Void)?
+    var handleAdRenderSuccess: (() -> Void)?
+    var handleAdRenderFailed: ((String, String) -> Void)?
+    var handleAdRevenue: ((FlameAdRevenueInfo) -> Void)?
+    var handleAdVideoStart: (() -> Void)?
+    var handleAdVideoEnd: (() -> Void)?
+    var handleAdDetailClosed: (() -> Void)?
+
+    func onAdLoaded() { handleAdLoaded?() }
+    func onAdError(_ code: String, desc: String) { handleAdError?(code, desc) }
+    func onAdShow() { handleAdShow?() }
+    func onAdClicked() { handleAdClicked?() }
+    func onAdClosed() { handleAdClosed?() }
+    func onAdMaterialReady(_ material: FlameNativeAdMaterial!) { handleAdMaterialReady?(material) }
+    func onAdRenderSuccess() { handleAdRenderSuccess?() }
+    func onAdRenderFailed(_ code: String!, desc: String!) { handleAdRenderFailed?(code, desc) }
+    func onAdRevenue(_ revenue: FlameAdRevenueInfo!) { handleAdRevenue?(revenue) }
+    func onAdVideoStart() { handleAdVideoStart?() }
+    func onAdVideoEnd() { handleAdVideoEnd?() }
+    func onAdDetailClosed() { handleAdDetailClosed?() }
+}
 
 // MARK: - 页面级广告管理器（每次进入页面新建会话，退出销毁）
 
@@ -20,30 +51,30 @@ final class SelfRenderAdSession: ObservableObject {
             listener: listener) else { return }
         ad = created
 
-        listener.onAdLoaded = { [weak self] in
+        listener.handleAdLoaded = { [weak self] in
             self?.ad?.prepareMaterial()          // 原子消费一条 Offer
         }
-        listener.onAdMaterialReady = { [weak self] _ in
+        listener.handleAdMaterialReady = { [weak self] (material: FlameNativeAdMaterial) in
             self?.phase = "素材就绪（绑定时由宿主填充）"
             self?.bindRequestIfNeeded()
         }
-        listener.onAdRenderSuccess = { [weak self] in
+        listener.handleAdRenderSuccess = { [weak self] in
             self?.phase = "渲染提交成功（≠曝光）"
         }
-        listener.onAdShow = { [weak self] in
+        listener.handleAdShow = { [weak self] in
             self?.phase = "SDK 正式曝光"
         }
-        listener.onAdClosed = { [weak self] in
+        listener.handleAdClosed = { [weak self] in
             self?.phase = "已关闭"
             self?.ad = nil                        // 宿主据 onAdClosed 移除卡片
         }
-        listener.onAdRevenue = { revenue in
+        listener.handleAdRevenue = { (revenue: FlameAdRevenueInfo) in
             _ = revenue.revenue                   // NSDecimalNumber（publisher_revenue 原值）
             _ = revenue.currency
             _ = revenue.precision
             _ = revenue.impressionId
         }
-        listener.onAdError = { code, desc in
+        listener.handleAdError = { [weak self] (code: String, desc: String) in
             self?.phase = "错误 \(code)"
         }
 
@@ -96,6 +127,7 @@ struct SelfRenderAdCard: UIViewRepresentable {
 
 // MARK: - 页面
 
+@available(iOS 14.0, *)
 struct SelfRenderPage: View {
     @StateObject private var session = SelfRenderAdSession()
     @State private var height: CGFloat = 120
@@ -111,9 +143,10 @@ struct SelfRenderPage: View {
         }
         .navigationTitle("原生自渲染")
         .onAppear {
-            if let vc = UIApplication.shared.connectedScenes
-                .compactMap({ ($0 as? UIWindowScene)?.keyWindow?.rootViewController })
-                .first {
+            let keyWindow = UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene })
+                .first?.windows.first(where: { $0.isKeyWindow })
+            if let vc = keyWindow?.rootViewController {
                 session.load(viewController: vc)
             }
         }

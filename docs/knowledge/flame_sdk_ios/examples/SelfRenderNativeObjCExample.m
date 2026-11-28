@@ -1,15 +1,51 @@
 // IOS-NATIVE-S3 客户接入示例（Objective-C，可编译）
-// 编译验证：clang -fsyntax-only -isystem <flame_sdk_ios.framework 所在目录> SelfRenderNativeObjCExample.m
+// 编译验证（S5-P21，对最终候选 XCFramework 实测）：
+// xcrun clang -fobjc-arc -arch arm64 -isysroot <iphoneos SDK> -F <xcframework 目录> -mios-version-min=13.0 -c SelfRenderNativeObjCExample.m
 #import <UIKit/UIKit.h>
 #import <flame_sdk_ios/flame_sdk_ios.h>
+
+// —— 自足回调包装（客户侧内联定义即可，不依赖 SDK/Demo 辅助类）——
+// FlameNativeListener 全部回调为 @optional；宿主只需实现关心的回调。
+@interface SelfRenderNativeListener : NSObject <FlameNativeListener>
+@property (nonatomic, copy) void (^onAdLoaded)(void);
+@property (nonatomic, copy) void (^onAdError)(NSString *code, NSString *desc);
+@property (nonatomic, copy) void (^onAdShow)(void);
+@property (nonatomic, copy) void (^onAdClicked)(void);
+@property (nonatomic, copy) void (^onAdClosed)(void);
+@property (nonatomic, copy) void (^onAdMaterialReady)(FlameNativeAdMaterial *material);
+@property (nonatomic, copy) void (^onAdRenderSuccess)(void);
+@property (nonatomic, copy) void (^onAdRenderFailed)(NSString *code, NSString *desc);
+@property (nonatomic, copy) void (^onAdRevenue)(FlameAdRevenueInfo *revenue);
+@property (nonatomic, copy) void (^onAdVideoStart)(void);
+@property (nonatomic, copy) void (^onAdVideoEnd)(void);
+@property (nonatomic, copy) void (^onAdDetailClosed)(void);
+@end
+
+@implementation SelfRenderNativeListener
+- (void)onAdLoaded { if (self.onAdLoaded) self.onAdLoaded(); }
+- (void)onAdError:(NSString *)code desc:(NSString *)desc { if (self.onAdError) self.onAdError(code, desc); }
+- (void)onAdShow { if (self.onAdShow) self.onAdShow(); }
+- (void)onAdClicked { if (self.onAdClicked) self.onAdClicked(); }
+- (void)onAdClosed { if (self.onAdClosed) self.onAdClosed(); }
+- (void)onAdMaterialReady:(FlameNativeAdMaterial *)m { if (self.onAdMaterialReady) self.onAdMaterialReady(m); }
+- (void)onAdRenderSuccess { if (self.onAdRenderSuccess) self.onAdRenderSuccess(); }
+- (void)onAdRenderFailed:(NSString *)c desc:(NSString *)d { if (self.onAdRenderFailed) self.onAdRenderFailed(c, d); }
+- (void)onAdRevenue:(FlameAdRevenueInfo *)r { if (self.onAdRevenue) self.onAdRevenue(r); }
+- (void)onAdVideoStart { if (self.onAdVideoStart) self.onAdVideoStart(); }
+- (void)onAdVideoEnd { if (self.onAdVideoEnd) self.onAdVideoEnd(); }
+- (void)onAdDetailClosed { if (self.onAdDetailClosed) self.onAdDetailClosed(); }
+@end
 
 @interface SelfRenderNativeObjCExample : NSObject
 - (void)loadAdInViewController:(UIViewController *)viewController;
 @end
 
+@interface SelfRenderNativeObjCExample () 
+@property (nonatomic, strong) id<FlameSelfRenderNativeAd> nativeAd;  // 生命周期内强持有；destroy 后置 nil
+@end
+
 @implementation SelfRenderNativeObjCExample {
     UIViewController *_hostViewController;
-    id<FlameNativeAd> _nativeAd;          // 生命周期内强持有；destroy 后置 nil
     UIView *_adContainer;                 // 宿主自建广告容器
     UIButton *_closeButton;               // 统一关闭组件（slots.dislikeButton）
     UILabel *_titleLabel;
@@ -59,10 +95,10 @@
         NSLog(@"native error %@ %@", code, desc);
     };
 
-    _nativeAd = [FlameSdk createSelfRenderNativeAdWithViewController:viewController
+    self.nativeAd = [FlameSdk createSelfRenderNativeAdWithViewController:viewController
                                                          placementId:@"<flame-native-placement-id>"
                                                             listener:listener];
-    [_nativeAd loadWithUserId:@"" userCustomData:@"" width:_adContainer.bounds.size.width height:0];
+    [self.nativeAd loadWithUserId:@"" userCustomData:@"" width:_adContainer.bounds.size.width height:0];
 }
 
 - (void)buildHostCardUI {
@@ -99,7 +135,7 @@
     slots.dislikeButton = _closeButton;                    // 统一关闭组件（合规必填）
     slots.adMarkSlotView = _adMarkLabel;                   // 广告字样（宿主自绘）
     slots.clickableViews = @[_titleLabel, _descLabel, _ctaLabel];  // 仅注册业务点击区
-    [_nativeAd bindMaterialWithSlots:slots];
+    [self.nativeAd bindMaterialWithSlots:slots];
 }
 
 - (void)removeAdCard {
@@ -108,13 +144,13 @@
 
 // 主动解绑（宿主业务语义；不产生 onAdClosed）
 - (void)unbindAd {
-    [_nativeAd unbindMaterial];
+    [self.nativeAd unbindMaterial];
 }
 
 // 销毁（页面退出/卡片永久移除）
 - (void)destroyAd {
-    [_nativeAd destroy];
-    _nativeAd = nil;
+    [self.nativeAd destroy];
+    self.nativeAd = nil;
 }
 
 @end
