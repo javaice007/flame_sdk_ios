@@ -409,10 +409,16 @@
             [FlameLogger i:@"[NativeSelfRender] revenue dropped: destroyed"];
             return;
         }
-        if (self.selfRenderState != FlameNativeSelfRenderStateMaterialReady) {
-            [FlameLogger i:[NSString stringWithFormat:@"[NativeSelfRender] revenue dropped: no material held (state=%@)",
-                          [self stateName:self.selfRenderState]]];
-            return;
+        switch (self.selfRenderState) {
+            case FlameNativeSelfRenderStateMaterialReady:
+            case FlameNativeSelfRenderStateRendering:
+            case FlameNativeSelfRenderStateRendered:
+                // 真实收益窗口：素材持有期（绑定/渲染/展示期收益都可能先于/晚于 onAdShow 到达）
+                break;
+            default:
+                [FlameLogger i:[NSString stringWithFormat:@"[NativeSelfRender] revenue dropped: no material held (state=%@)",
+                              [self stateName:self.selfRenderState]]];
+                return;
         }
         [FlameLogger i:[NSString stringWithFormat:@"[NativeSelfRender] onAdRevenue: placement=%@ network=%@ revenue=%@ %@ precision=%@",
                           revenue.placementId, revenue.networkName, revenue.revenue, revenue.currency, revenue.precision]];

@@ -14,6 +14,7 @@
 @property (nonatomic, strong) FakeSelfRenderListener *listener;
 @property (nonatomic, strong) UIViewController *viewController;
 @property (nonatomic, strong) FlameNativeAdImpl *impl;
+@property (nonatomic, strong) NSMutableArray<UIView *> *strongRefs;  // weak 插槽需测试持有强引用
 @end
 
 @implementation NativeSelfRenderLifecycleTests
@@ -30,6 +31,30 @@
                                                      placementId:@"taku-native-test"
                                                         listener:self.listener
                                                          adapter:self.adapter];
+    self.strongRefs = [NSMutableArray array];
+}
+
+- (FlameNativeAdRenderSlots *)makeValidSlots {
+    UIView *container = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 320, 200)];
+    UIView *root = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 320, 200)];
+    UIButton *close = [[UIButton alloc] initWithFrame:CGRectMake(290, 4, 24, 24)];
+    UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(8, 8, 200, 20)];
+    UIView *cta = [[UIView alloc] initWithFrame:CGRectMake(8, 160, 100, 30)];
+    [root addSubview:title];
+    [root addSubview:cta];
+    [root addSubview:close];
+    [self.strongRefs addObject:container];
+    [self.strongRefs addObject:root];
+    [self.strongRefs addObject:close];
+    [self.strongRefs addObject:title];
+    [self.strongRefs addObject:cta];
+    FlameNativeAdRenderSlots *slots = [[FlameNativeAdRenderSlots alloc] init];
+    slots.containerView = container;
+    slots.adRootView = root;
+    slots.dislikeButton = close;
+    slots.titleLabel = title;
+    slots.clickableViews = @[ title, cta ];
+    return slots;
 }
 
 - (void)tearDown {
@@ -231,7 +256,22 @@
     [self.impl loadWithWidth:300 height:0];
     [self.adapter emitDidLoad];
     [self.adapter emitRevenue:SelfRenderTestRevenue(@"0.01")];
-    XCTAssertEqual(self.listener.revenueCount, 0, @"未持有素材时的收益必须丢弃（不猜测归属）");
+    XCTAssertEqual(self.listener.revenueCount, 0, @"未持有素材前的收益必须丢弃（不猜测归属）");
+}
+
+- (void)testRevenueDeliveredThroughRenderingAndRenderedStates {
+    // R1 真机证据驱动：收益在绑定/渲染/展示期都可能到达（先于 onAdShow），
+    // 素材持有期（MaterialReady/Rendering/Rendered）一律交付，窗口外才丢弃
+    [self.impl loadWithWidth:300 height:0];
+    [self.adapter emitDidLoad];
+    self.adapter.materialToReturn = SelfRenderTestMaterial();
+    XCTAssertTrue([self.impl prepareMaterial]);
+    FlameNativeAdRenderSlots *slots = [self makeValidSlots];
+    XCTAssertTrue([self.impl bindMaterialWithSlots:slots]);
+    [self.adapter emitRenderCommit];   // → Rendered
+    [self.adapter emitRevenue:SelfRenderTestRevenue(@"0.003")];
+    XCTAssertEqual(self.listener.revenueCount, 1, @"Rendered 状态收益必须交付（真机实测收益先于 onAdShow 到达）");
+    XCTAssertEqualObjects(self.listener.lastRevenue.revenue, @"0.003");
 }
 
 - (void)testRevenueDroppedAfterDestroy {

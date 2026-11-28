@@ -227,19 +227,6 @@ static NSInteger const kFlameAdBadgeTag = 20261128;
     // 3. 包装视图组装（容器 → 包装视图 → 宿主根视图；默认"广告"字样兜底在包装层）
     UIView *wrapper = [[UIView alloc] initWithFrame:CGRectMake(0, 0, slots.containerView.bounds.size.width, slots.containerView.bounds.size.height)];
     wrapper.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
-    if (slots.adMarkSlotView == nil) {
-        UILabel *badge = [[UILabel alloc] initWithFrame:CGRectMake(4, 4, 30, 14)];
-        badge.tag = kFlameAdBadgeTag;
-        badge.text = @"广告";
-        badge.font = [UIFont systemFontOfSize:9];
-        badge.textColor = [UIColor whiteColor];
-        badge.backgroundColor = [[UIColor grayColor] colorWithAlphaComponent:0.75];
-        badge.textAlignment = NSTextAlignmentCenter;
-        badge.layer.cornerRadius = 2.0;
-        badge.clipsToBounds = YES;
-        badge.userInteractionEnabled = NO;
-        [wrapper addSubview:badge];
-    }
     self.wrapperView = wrapper;
 
     // 4. 点击注册（仅宿主声明视图；不扩大热区；media/close 不在集合）
@@ -292,12 +279,44 @@ static NSInteger const kFlameAdBadgeTag = 20261128;
     nativeADView.frame = CGRectMake(0, 0, config.ADFrame.size.width, config.ADFrame.size.height);
     nativeADView.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     [wrapper addSubview:nativeADView];
+    // 兜底"广告"字样：宿主未提供 adMarkSlotView 时，在包装层右上角添加
+    // （必须在 nativeADView 之后添加以保证 z 序在最上；不遮挡宿主 Icon 区）
+    if (slots.adMarkSlotView == nil) {
+        UILabel *badge = [[UILabel alloc] initWithFrame:CGRectMake(CGRectGetWidth(wrapper.bounds) - 34.0, 6.0, 30.0, 14.0)];
+        badge.tag = kFlameAdBadgeTag;
+        badge.text = @"广告";
+        badge.font = [UIFont systemFontOfSize:9];
+        badge.textColor = [UIColor whiteColor];
+        badge.backgroundColor = [[UIColor grayColor] colorWithAlphaComponent:0.75];
+        badge.textAlignment = NSTextAlignmentCenter;
+        badge.layer.cornerRadius = 2.0;
+        badge.clipsToBounds = YES;
+        badge.userInteractionEnabled = NO;
+        [wrapper addSubview:badge];
+    }
     CGRect rootFrame = slots.adRootView.frame;
     BOOL rootWasInContainer = (slots.adRootView.superview == slots.containerView);
     if (rootWasInContainer) {
         wrapper.frame = rootFrame;
     }
     [slots.containerView addSubview:wrapper];
+
+    // R1 真机修复：Taku 渲染器按素材原生尺寸重排宿主根视图（1280×720 素材 → 根视图宽被拉到 1280），
+    // 根视图在 378 宽 nativeADView 内左对齐越界：关闭按钮（x≈1248）/CTA/广告字样全部移出可视区
+    // （ViewDiag 实证 hitTest=nil）。渲染提交后把根视图钉回其容器边界（宽度跟随、高度由宿主
+    // Auto Layout 链自解），宿主约束链按容器宽重新求解，全部插槽回到可视区。
+    {
+        UIView *rootView = slots.adRootView;
+        UIView *rootHost = rootView.superview;
+        if (rootHost != nil && rootView.translatesAutoresizingMaskIntoConstraints == NO
+            && [rootHost isDescendantOfView:nativeADView]) {
+            [NSLayoutConstraint activateConstraints:@[
+                [NSLayoutConstraint constraintWithItem:rootView attribute:NSLayoutAttributeLeading relatedBy:NSLayoutRelationEqual toItem:rootHost attribute:NSLayoutAttributeLeading multiplier:1.0 constant:0.0],
+                [NSLayoutConstraint constraintWithItem:rootView attribute:NSLayoutAttributeTrailing relatedBy:NSLayoutRelationEqual toItem:rootHost attribute:NSLayoutAttributeTrailing multiplier:1.0 constant:0.0],
+                [NSLayoutConstraint constraintWithItem:rootView attribute:NSLayoutAttributeTop relatedBy:NSLayoutRelationEqual toItem:rootHost attribute:NSLayoutAttributeTop multiplier:1.0 constant:0.0],
+            ]];
+        }
+    }
 
     [FlameLogger i:[NSString stringWithFormat:@"[AtNativeBinder][%@] render committed: ADFrame=%@ media=%@ clickables=%lu rootWasInContainer=%@",
                     self.renderId, NSStringFromCGRect(config.ADFrame),
