@@ -1,6 +1,6 @@
 # Flame iOS SDK 原生自渲染 · 客户正式接入手册
 
-> 文档状态：**READY_FOR_RELEASE**（正式版本号 1.2.0；正式发布授权待负责人）
+> 文档状态：**RELEASED**（Flame iOS SDK 1.2.0 · 2026-11-29 正式发布）
 > 适用：Flame iOS SDK **1.2.0 正式通用版本**（TK 线 = Taku/TopOn 6.5.84；TB 线公共 API 一致但自渲染返回 14003）
 > 公开接口：`FlameSdk` / `FlameSelfRenderNativeAd` / `FlameNativeAdRenderSlots` / `FlameNativeAdMaterial` / `FlameNativeListener`
 > 客户**无需 import AnyThink，无需调用任何 Taku 接口**——全部平台兼容由 Flame SDK 承担。
@@ -111,7 +111,7 @@ containerView（宿主展示容器）
 | `mediaSlotView` | UIView* weak | 条件必填 | 当绑定期 SDK 返回真实 MediaView 时必须提供（**图片广告同样可能返回，不限视频**） |
 | `titleLabel/descLabel/ctaLabel/advertiserLabel/ratingLabel` | UILabel* weak | 可选 | 传入则 SDK 填充并参与渲染；Taku 仅支持 UILabel 绑定 |
 | `iconImageView/mainImageView` | UIImageView* weak | 可选 | SDK 填充 |
-| `multiImageViews` | NSArray<UIImageView*>* copy | 可选 | 组图视图，与 imageUrlList 按下标对齐；nil 条目=该位不渲染 |
+| `multiImageViews` | NSArray<UIImageView*>* copy | 可选 | 组图视图，按宿主提供顺序与 imageUrlList 下标对齐；SDK 逐位填充实际获取到的图片，未获取到图片的视图保持占位（清空状态）；视图数量由宿主按卡片布局决定，无需与素材数量相等 |
 | `dislikeButton` | UIButton* weak | **必填（合规）** | SDK 接管点击回调 onAdClosed；**不得加入 clickableViews** |
 | `adMarkSlotView` | UIView* weak | 可选 | 宿主自绘广告字样；缺省时 SDK 绑定期加默认角标（不得隐藏） |
 | `logoFrame` | CGRect | 可选 | 平台 Logo 位置；CGRectZero=默认右下角 50×50；Logo 不可隐藏 |
@@ -131,7 +131,7 @@ containerView（宿主展示容器）
 3. 组图：`imageUrlList` + `multiImageViews` 下标对齐填充；条目缺失（nil 或 URL 空）时该位不渲染，宿主布局需容忍。
 4. 主图/图标：SDK 按素材填充 `mainImageView`/`iconImageView`；素材缺省时占位。
 5. 平台 Logo：SDK 自行添加（不可隐藏），`logoFrame` 仅调位置。
-6. 媒体内容缺失（白屏）根因待厂商确认（见 §13/厂商单）；宿主**只需按自己容器边界探针降级（如收起媒体区）**，**无需也不应遍历任何第三方 SDK 内部视图树**。
+6. 媒体内容缺失（白屏）根因待厂商确认。媒体内容异常时，宿主应保留必要的诊断信息并通过正常技术支持渠道反馈；**未经平台确认，不得隐藏、替换或调整平台必需的 MediaView，不得修改真实曝光事件**；也无需遍历任何第三方 SDK 内部视图树。
 
 ## 7. 12 个公开事件完整契约（本节自足，无需引用内部报告）
 
@@ -196,7 +196,7 @@ revenue (NSDecimalNumber) / currency / precision
 
 1. **强持有实例**（弱引用会立刻释放导致无回调）；
 2. **信息流/多卡页面**：建议页面级会话管理（进入页面创建会话并错峰加载，退出页面统一 destroy）。本 SDK **不强制**客户采用某种会话管理结构，只要求：页面退出必须 destroy 全部实例；同一 placement 多实例**建议错峰加载**（如 2s 间隔），避免 `NO_OFFER`；
-3. 同一 placement 的"并请求数"由宿主在广告平台配置，**无需**与实例数强制相等（SDK 侧错峰 + NO_OFFER 有限重试即可稳定运行）；
+3. 同一 placement 的"并请求数"由宿主在广告平台配置，**无需**与实例数强制相等；错峰加载与 NO_OFFER 有限重试为**可选建议**，不构成对填充结果的承诺；
 4. 退出页面后旧实例回调会被 SDK 隔离，不会串扰新页面实例；
 5. Swift/SwiftUI 宿主参考 §12 Swift 示例的页面级会话管理器模式。
 
@@ -208,8 +208,7 @@ revenue (NSDecimalNumber) / currency / precision
 
 完整可编译示例随交付：
 
-- ObjC：`SelfRenderNativeObjCExample.m`（已纳入 Demo 工程实际编译+链接验证，BUILD SUCCEEDED）
-- Swift：`SelfRenderNativeSwiftExample.swift`（已纳入 Demo 工程实际编译+链接验证，BUILD SUCCEEDED）
+- ObjC 与 Swift 示例已随 **1.2.0 正式候选**在最小客户工程中经真实 CocoaPods 依赖解析（vendored XCFramework + AnyThinkiOS 6.5.84 依赖闭包）完整编译+链接验证（BUILD SUCCEEDED，链接产物含两示例全部符号）
 
 核心片段（ObjC）：
 
@@ -238,13 +237,13 @@ BOOL bound = [ad bindMaterialWithSlots:s]; // YES≠曝光，等 onAdShow
 **未逐源验证（NOT_RUN_DEFERRED，共 11 源）**：优量汇 GDT、百度、穿山甲 CSJ、GroMore、美数、ZY、Funlink、倍孜、Sigmob、AdGain、FSUnion。注意：**依赖存在不表明该版本明确支持原生自渲染**（官方能力未核验）；AdGain/FSUnion 为独立集成路径。按实际投放/客户反馈开展针对性验证。
 
 **已知限制**：
-- KS 视频开始/结束事件未回调（CALLBACK_NOT_RECEIVED，厂商单 VENDOR-04）；
-- KS 奖励弹窗、酷盈摇动提示横版布局为 PARTIAL（VENDOR-05）；
+- KS 视频开始/结束事件未回调（CALLBACK_NOT_RECEIVED）；
+- KS 奖励弹窗、酷盈摇动提示横版布局为 PARTIAL；
 - 媒体内容缺失（白屏）根因待厂商确认（VENDOR-03）；
 - 关闭后迟到收益计费口径待厂商确认（VENDOR-07）。
 
-逐源详单：`TAKU-NATIVE-SELF-RENDER-COMPATIBILITY-MATRIX.md`（随交付）。
+以上即客户公开口径兼容性说明（自足于本节）；内部详细矩阵另存于 SDK 内部验收资料，不在客户交付包内。
 
 ---
 
-*Flame iOS SDK 团队 · 2026-11-29 · READY_FOR_RELEASE（v1.2.0）*
+*Flame iOS SDK 团队 · 2026-11-29 · RELEASED（v1.2.0，正式通用版本）*
