@@ -11,7 +11,6 @@
 #import <UIKit/UIKit.h>
 
 @class FlameNativeAdMaterial;
-@class FlameAdRevenueInfo;
 
 typedef NS_ENUM(NSInteger, FlameNativeRenderType) {
         FlameNativeRenderTypeSelfRender = 1,
@@ -56,8 +55,6 @@ typedef NS_ENUM(NSInteger, FlameNativeRenderType) {
 - (void)onAdRenderSuccess;
 /// 绑定/渲染失败（S2 起触发；主线程）
 - (void)onAdRenderFailed:(NSString *)code desc:(NSString *)desc;
-/// 收益事件（归属契约见 41 号文档；主线程）
-- (void)onAdRevenue:(FlameAdRevenueInfo *)revenue;
 /// 视频开始播放（S2 起触发；主线程）
 - (void)onAdVideoStart;
 /// 视频播放结束（S2 起触发；主线程；不等同于关闭，D1 决策）
