@@ -1,6 +1,6 @@
 # Flame iOS SDK 原生自渲染 · 客户正式接入手册
 
-> 文档状态：**READY_FOR_RELEASE**（正式版本号 1.2.0；正式发布授权待负责人）
+> 文档状态：**RELEASED**（Flame iOS SDK 1.2.0 · 2026-11-29 正式发布）
 > 适用：Flame iOS SDK **1.2.0 正式通用版本**（TK 线 = Taku/TopOn 6.5.84；TB 线公共 API 一致但自渲染返回 14003）
 > 公开接口：`FlameSdk` / `FlameSelfRenderNativeAd` / `FlameNativeAdRenderSlots` / `FlameNativeAdMaterial` / `FlameNativeListener`
 > 客户**无需 import AnyThink，无需调用任何 Taku 接口**——全部平台兼容由 Flame SDK 承担。
@@ -246,4 +246,4 @@ BOOL bound = [ad bindMaterialWithSlots:s]; // YES≠曝光，等 onAdShow
 
 ---
 
-*Flame iOS SDK 团队 · 2026-11-29 · READY_FOR_RELEASE（v1.2.0）*
+*Flame iOS SDK 团队 · 2026-11-29 · RELEASED（v1.2.0，正式通用版本）*
