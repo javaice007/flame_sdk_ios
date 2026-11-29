@@ -5,7 +5,7 @@
 | 发布版本 | 1.2.0 正式通用版本（正式 CocoaPods 渠道） |
 | 验收方式 | 完整 Demo（adshurge-ios-demo）+ 负责人 iPhone 16 Pro 真机人工操作 |
 | TK 结论 | **9/10 PASS + TK-02 开屏 NO_FILL（D 类平台侧）** |
-| TB 结论 | **7/9 PASS + TB-06 N/A + TB-07 NO_FILL（D 类平台侧）** |
+| TB 结论 | **8/9 PASS（排除 N/A；明细=8 PASS + 1 NO_FILL + 1 N/A）+ TB-07 NO_FILL（D 类平台侧）** |
 | SDK 缺陷 | **零**（全部异常均定性为平台配置/无填充或 Demo 接入层） |
 | Demo 记录 | @02f0241（TB 配置组 + 原生页跟随线路配置两个最小修复；pbxproj 签名补丁保持未提交） |
 
@@ -74,4 +74,4 @@ console-59/60/61（TK 线全程）、console-62..67（TB 线全程 + 配置切�
 
 ## 7. 结论
 
-**1.2.0 正式线上版双线 Demo 真机验收完成：TK 9/10 PASS（1 NO_FILL 平台侧）、TB 7/9 PASS（1 N/A + 1 NO_FILL 平台侧）、零 SDK 缺陷。** 正式渠道发布→安装→运行→人工验收全链闭环。R1/R2 有限接入策略继续（本轮 ADX/Sigmob/GDT 真实填充行为与已知限制口径一致）。
+**1.2.0 正式线上版双线 Demo 真机验收完成：TK 9/10 PASS（1 NO_FILL 平台侧）、TB 8/9 PASS（排除 N/A；明细=8 PASS + TB-07 NO_FILL + TB-06 N/A，均平台侧/产品契约）、零 SDK 缺陷。** 正式渠道发布→安装→运行→人工验收全链闭环。R1/R2 有限接入策略继续（本轮 ADX/Sigmob/GDT 真实填充行为与已知限制口径一致）。
