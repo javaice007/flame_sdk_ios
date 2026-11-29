@@ -14,6 +14,7 @@
 #import "FlameSplashAd.h"
 #import "FlameBannerAd.h"
 #import "FlameNativeAd.h"
+#import "FlameSelfRenderNativeAd.h"
 
 /**
  * Flame SDK 核心管理类
@@ -123,4 +124,29 @@
 + (id<FlameNativeAd>)createNativeAdWithViewController:(UIViewController *)viewController
                                           placementId:(NSString *)placementId
                                              listener:(id<FlameNativeListener>)listener;
+
+#pragma mark - 宿主自渲染原生广告（IOS-NATIVE-S1）
+
+/**
+ * 当前 SDK 是否支持宿主自渲染原生广告。
+ * 语义：表示"当前激活的聚合线（pt）具备该能力"——
+ * - SDK 初始化成功前返回 NO（聚合线由服务端下发，初始化前无法判定）；
+ * - 依赖已激活 Provider；
+ * - 不保证任何具体广告位具备自渲染填充能力（取决于后台广告位配置）。
+ */
++ (BOOL)isSelfRenderNativeSupported;
+
+/**
+ * 创建宿主自渲染原生广告实例（严格自渲染：返回的实例不接受模板物料，
+ * 见 FlameSelfRenderNativeAd 协议文档）。
+ * 未初始化：同步回调 onAdError(14000) + 返回 nil；
+ * 广告位无映射：同步回调 onAdError(14004) + 返回 nil；
+ * 当前线不支持（如 TB）：同步回调 onAdError(14003) + 返回 nil（恰好一次）。
+ * @param viewController 视图控制器
+ * @param placementId    Flame 平台广告位 ID
+ * @param listener       回调（FlameNativeListener，新增回调均为 @optional）
+ */
++ (nullable id<FlameSelfRenderNativeAd>)createSelfRenderNativeAdWithViewController:(UIViewController *)viewController
+                                                                      placementId:(NSString *)placementId
+                                                                         listener:(id<FlameNativeListener>)listener;
 @end

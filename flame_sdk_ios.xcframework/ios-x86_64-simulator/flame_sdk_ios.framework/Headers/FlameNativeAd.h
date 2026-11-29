@@ -10,6 +10,9 @@
 
 #import <UIKit/UIKit.h>
 
+@class FlameNativeAdMaterial;
+@class FlameAdRevenueInfo;
+
 typedef NS_ENUM(NSInteger, FlameNativeRenderType) {
         FlameNativeRenderTypeSelfRender = 1,
         FlameNativeRenderTypeExpress = 2,
@@ -42,6 +45,25 @@ typedef NS_ENUM(NSInteger, FlameNativeRenderType) {
  * 广告关闭回调
  */
 - (void)onAdClosed;
+
+@optional
+
+// —— IOS-NATIVE-S1 宿主自渲染路径新增回调（全部可选；既有路径不触发）——
+
+/// 素材快照就绪（prepareMaterial 成功后、主线程）
+- (void)onAdMaterialReady:(FlameNativeAdMaterial *)material;
+/// 插槽绑定并完成 SDK 渲染（S2 起触发；主线程）
+- (void)onAdRenderSuccess;
+/// 绑定/渲染失败（S2 起触发；主线程）
+- (void)onAdRenderFailed:(NSString *)code desc:(NSString *)desc;
+/// 收益事件（归属契约见 41 号文档；主线程）
+- (void)onAdRevenue:(FlameAdRevenueInfo *)revenue;
+/// 视频开始播放（S2 起触发；主线程）
+- (void)onAdVideoStart;
+/// 视频播放结束（S2 起触发；主线程；不等同于关闭，D1 决策）
+- (void)onAdVideoEnd;
+/// 落地页/详情页关闭（S2 起触发；主线程；不自动移除广告，D1 决策）
+- (void)onAdDetailClosed;
 @end
 
 @protocol FlameNativeAd <NSObject>

@@ -22,4 +22,9 @@ FOUNDATION_EXPORT const unsigned char flame_sdk_iosVersionString[];
 #import <flame_sdk_ios/FlameRewardAd.h>
 #import <flame_sdk_ios/FlameInterstitialAd.h>
 #import <flame_sdk_ios/FlameSdk.h>
+#import <flame_sdk_ios/FlameNativeAd.h>
+#import <flame_sdk_ios/FlameNativeAdMaterial.h>
+#import <flame_sdk_ios/FlameNativeAdRenderSlots.h>
+#import <flame_sdk_ios/FlameAdRevenueInfo.h>
+#import <flame_sdk_ios/FlameSelfRenderNativeAd.h>
 
