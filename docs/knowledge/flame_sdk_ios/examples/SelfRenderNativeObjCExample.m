@@ -15,7 +15,6 @@
 @property (nonatomic, copy) void (^onAdMaterialReady)(FlameNativeAdMaterial *material);
 @property (nonatomic, copy) void (^onAdRenderSuccess)(void);
 @property (nonatomic, copy) void (^onAdRenderFailed)(NSString *code, NSString *desc);
-@property (nonatomic, copy) void (^onAdRevenue)(FlameAdRevenueInfo *revenue);
 @property (nonatomic, copy) void (^onAdVideoStart)(void);
 @property (nonatomic, copy) void (^onAdVideoEnd)(void);
 @property (nonatomic, copy) void (^onAdDetailClosed)(void);
@@ -30,7 +29,6 @@
 - (void)onAdMaterialReady:(FlameNativeAdMaterial *)m { if (self.onAdMaterialReady) self.onAdMaterialReady(m); }
 - (void)onAdRenderSuccess { if (self.onAdRenderSuccess) self.onAdRenderSuccess(); }
 - (void)onAdRenderFailed:(NSString *)c desc:(NSString *)d { if (self.onAdRenderFailed) self.onAdRenderFailed(c, d); }
-- (void)onAdRevenue:(FlameAdRevenueInfo *)r { if (self.onAdRevenue) self.onAdRevenue(r); }
 - (void)onAdVideoStart { if (self.onAdVideoStart) self.onAdVideoStart(); }
 - (void)onAdVideoEnd { if (self.onAdVideoEnd) self.onAdVideoEnd(); }
 - (void)onAdDetailClosed { if (self.onAdDetailClosed) self.onAdDetailClosed(); }
@@ -79,12 +77,6 @@
     };
     listener.onAdShow = ^{
         // SDK 正式曝光
-    };
-    listener.onAdRevenue = ^(FlameAdRevenueInfo *revenue) {
-        // 收益：revenue 为 NSDecimalNumber（publisher_revenue 原值，缺失时为 nil）
-        NSLog(@"revenue=%@ %@ precision=%@ id=%@",
-              revenue.revenue.stringValue, revenue.currency,
-              revenue.precision, revenue.impressionId);
     };
     listener.onAdClosed = ^{
         // 5. 统一关闭：宿主只需移除卡片（SDK 已完成交互/释放/去重）

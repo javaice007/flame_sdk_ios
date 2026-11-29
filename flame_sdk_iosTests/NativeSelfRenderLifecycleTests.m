@@ -241,15 +241,15 @@
 
 #pragma mark - 收益归属（Impl 侧契约）
 
-- (void)testRevenueDeliveredOnlyWhenMaterialHeld {
+- (void)testRevenueAbsorbedInternallyWhenMaterialHeld {
+    // REV：收益数据不再向客户交付（参照原有原生广告契约）；内部接收与窗口归属保持
     [self.impl loadWithWidth:300 height:0];
     [self.adapter emitDidLoad];
     self.adapter.materialToReturn = SelfRenderTestMaterial();
     XCTAssertTrue([self.impl prepareMaterial]);
-    FlameAdRevenueInfo *revenue = SelfRenderTestRevenue(@"0.0015");
-    [self.adapter emitRevenue:revenue];
-    XCTAssertEqual(self.listener.revenueCount, 1);
-    XCTAssertEqualObjects(self.listener.lastRevenue.revenue, revenue.revenue);
+    [self.adapter emitRevenue:SelfRenderTestRevenue(@"0.0015")];
+    XCTAssertEqual(self.listener.revenueCount, 0, "客户收益回调必须零交付");
+    XCTAssertEqual(self.listener.errorCount, 0, "内部吸收不得产生错误回调");
     XCTAssertEqual(self.listener.allEventsOnMainThread, YES);
 }
 
@@ -260,9 +260,8 @@
     XCTAssertEqual(self.listener.revenueCount, 0, @"未持有素材前的收益必须丢弃（不猜测归属）");
 }
 
-- (void)testRevenueDeliveredThroughRenderingAndRenderedStates {
-    // R1 真机证据驱动：收益在绑定/渲染/展示期都可能到达（先于 onAdShow），
-    // 素材持有期（MaterialReady/Rendering/Rendered）一律交付，窗口外才丢弃
+- (void)testRevenueAbsorbedThroughRenderingAndRenderedStates {
+    // REV：素材持有期（MaterialReady/Rendering/Rendered）收益由 SDK 内部吸收，客户零交付
     [self.impl loadWithWidth:300 height:0];
     [self.adapter emitDidLoad];
     self.adapter.materialToReturn = SelfRenderTestMaterial();
@@ -271,8 +270,8 @@
     XCTAssertTrue([self.impl bindMaterialWithSlots:slots]);
     [self.adapter emitRenderCommit];   // → Rendered
     [self.adapter emitRevenue:SelfRenderTestRevenue(@"0.003")];
-    XCTAssertEqual(self.listener.revenueCount, 1, @"Rendered 状态收益必须交付（真机实测收益先于 onAdShow 到达）");
-    XCTAssertEqualObjects(self.listener.lastRevenue.revenue.stringValue, @"0.003");
+    XCTAssertEqual(self.listener.revenueCount, 0, "素材持有期收益必须零交付");
+    XCTAssertEqual(self.listener.errorCount, 0);
 }
 
 - (void)testRevenueDroppedAfterDestroy {
@@ -283,6 +282,40 @@
     [self.impl destroy];
     [self.adapter emitRevenue:SelfRenderTestRevenue(@"0.02")];
     XCTAssertEqual(self.listener.revenueCount, 0, @"销毁后的迟到收益必须丢弃");
+}
+
+- (void)testMultiInstanceRevenueZeroCustomerDelivery {
+    // REV-11：多实例场景，收益注入实例 A —— A/B 两实例客户监听均零交付，内部吸收无串扰
+    FakeSelfRenderAdapter *adapterB = [[FakeSelfRenderAdapter alloc] init];
+    FakeSelfRenderListener *listenerB = [[FakeSelfRenderListener alloc] init];
+    FlameNativeAdImpl *implB = [[FlameNativeAdImpl alloc] initWithViewController:self.viewController
+                                                                flamePlacementId:@"flame-native-b"
+                                                                      placementId:@"taku-native-b"
+                                                                         listener:listenerB
+                                                                          adapter:adapterB];
+    // 实例 A（self.impl / self.adapter / self.listener）走到素材持有期
+    [self.impl loadWithWidth:300 height:0];
+    [self.adapter emitDidLoad];
+    self.adapter.materialToReturn = SelfRenderTestMaterial();
+    XCTAssertTrue([self.impl prepareMaterial]);
+    [self.adapter emitRevenue:SelfRenderTestRevenue(@"0.005")];
+    XCTAssertEqual(self.listener.revenueCount, 0, "实例 A 客户收益零交付");
+    XCTAssertEqual(listenerB.revenueCount, 0, "实例 B 不得串扰交付");
+    XCTAssertEqual(listenerB.loadedCount, 0);
+    [implB destroy];
+}
+
+- (void)testRepeatedRevenueEventsAreAbsorbedWithoutDelivery {
+    // REV-11：重复收益事件逐次内部吸收，客户始终零交付
+    [self.impl loadWithWidth:300 height:0];
+    [self.adapter emitDidLoad];
+    self.adapter.materialToReturn = SelfRenderTestMaterial();
+    XCTAssertTrue([self.impl prepareMaterial]);
+    for (NSInteger i = 0; i < 3; i++) {
+        [self.adapter emitRevenue:SelfRenderTestRevenue(@"0.001")];
+    }
+    XCTAssertEqual(self.listener.revenueCount, 0, "重复收益事件客户零交付");
+    XCTAssertEqual(self.listener.errorCount, 0);
 }
 
 #pragma mark - 旧接口在自渲染实例上的契约

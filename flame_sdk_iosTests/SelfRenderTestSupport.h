@@ -8,6 +8,7 @@
 
 #import <UIKit/UIKit.h>
 #import <flame_sdk_ios/flame_sdk_ios.h>
+#import "FlameAdRevenueInfo.h"  // REV：已转内部头，经测试目标 HEADER_SEARCH_PATHS 解析
 
 NS_ASSUME_NONNULL_BEGIN
 

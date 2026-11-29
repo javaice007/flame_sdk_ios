@@ -31,7 +31,7 @@ TB 线调用自渲染工厂会同步回调 `onAdError(14003)` + 返回 nil（恰
 ```
 create → load → onAdLoaded → prepareMaterial → onAdMaterialReady
        → bindMaterialWithSlots: → onAdRenderSuccess → onAdShow（正式曝光）
-       → [onAdRevenue / onAdClicked / onAdVideoStart/End / onAdDetailClosed]
+       → [onAdClicked / onAdVideoStart/End / onAdDetailClosed]
        → onAdClosed（用户关闭，恰一次）→ 移除卡片 → destroy（页面退出）
 ```
 
@@ -133,7 +133,7 @@ containerView（宿主展示容器）
 5. 平台 Logo：SDK 自行添加（不可隐藏），`logoFrame` 仅调位置。
 6. 媒体内容缺失（白屏）根因待厂商确认。媒体内容异常时，宿主应保留必要的诊断信息并通过正常技术支持渠道反馈；**未经平台确认，不得隐藏、替换或调整平台必需的 MediaView，不得修改真实曝光事件**；也无需遍历任何第三方 SDK 内部视图树。
 
-## 7. 12 个公开事件完整契约（本节自足，无需引用内部报告）
+## 7. 11 个公开事件完整契约（本节自足，无需引用内部报告）
 
 `FlameNativeListener`（新增回调均为 @optional；主线程回调）：
 
@@ -147,10 +147,9 @@ containerView（宿主展示容器）
 | 6 | `onAdMaterialReady:` | prepareMaterial 成功 | 附素材快照 |
 | 7 | `onAdRenderSuccess` | 渲染提交成功 | bindMaterial YES 的对应回调 |
 | 8 | `onAdRenderFailed:desc:` | 渲染失败 | 每次失败恰一次 |
-| 9 | `onAdRevenue:` | 收益回调 | NSDecimalNumber 原值（§10） |
-| 10 | `onAdVideoStart` | 视频开始 | 部分网络可能不上报（§13） |
-| 11 | `onAdVideoEnd` | 视频结束 | 同上 |
-| 12 | `onAdDetailClosed` | 广告详情页关闭 | 非 onAdClosed |
+| 9 | `onAdVideoStart` | 视频开始 | 部分网络可能不上报（§13） |
+| 10 | `onAdVideoEnd` | 视频结束 | 同上 |
+| 11 | `onAdDetailClosed` | 广告详情页关闭 | 非 onAdClosed |
 
 ## 8. 错误码及有限重试策略
 
@@ -178,21 +177,7 @@ containerView（宿主展示容器）
 
 客户**不需要**按素材类型/平台/手势写任何关闭兼容逻辑（历史"大变小"问题的平台差异已由 SDK 统一承担）。
 
-## 10. 收益字段、精度及事件时序
-
-```objc
-// FlameAdRevenueInfo
-placementId / networkFirmId / networkName / adFormat / impressionId
-revenue (NSDecimalNumber) / currency / precision
-```
-
-- `revenue` 为平台原值 NSDecimalNumber（保持精度）；**NaN/Infinity/负值按缺失处理 = nil**；**缺失 ≠ 零收益**；
-- `currency`/`precision` 平台原值传递；
-- `impressionId` 展示级去重（同一展示的收益只交付一次）；
-- **时序**：收益可能**先于** `onAdShow` 到达；合法窗口 = MaterialReady/Rendering/Rendered；关闭后迟到收益由状态机窗口守卫拦截（计费口径见 VENDOR-07，厂商确认中）；
-- 多实例归属：收益按实例交付，互不串扰。
-
-## 11. 页面级生命周期及信息流管理
+## 10. 页面级生命周期及信息流管理
 
 1. **强持有实例**（弱引用会立刻释放导致无回调）；
 2. **信息流/多卡页面**：建议页面级会话管理（进入页面创建会话并错峰加载，退出页面统一 destroy）。本 SDK **不强制**客户采用某种会话管理结构，只要求：页面退出必须 destroy 全部实例；同一 placement 多实例**建议错峰加载**（如 2s 间隔），避免 `NO_OFFER`；
@@ -204,7 +189,7 @@ revenue (NSDecimalNumber) / currency / precision
 
 **平台受管组件**：酷盈摇动提示、KS 奖励弹窗为网络受管组件，横版紧凑布局需预留动态空间（PARTIAL）。
 
-## 12. 完整示例
+## 11. 完整示例
 
 完整可编译示例随交付：
 
@@ -230,17 +215,16 @@ s.clickableViews = @[btn1, btn2]; // ≥1 叶子视图
 BOOL bound = [ad bindMaterialWithSlots:s]; // YES≠曝光，等 onAdShow
 ```
 
-## 13. 广告源支持范围及已知限制（S4 冻结口径）
+## 12. 广告源支持范围及已知限制（S4 冻结口径）
 
-**已真机验证**：Taku ADX、快手 KS（多轮真机：加载/曝光/点击/关闭/收益全链路）。
+**已真机验证**：Taku ADX、快手 KS（多轮真机：加载/曝光/点击/关闭全链路）。
 
 **未逐源验证（NOT_RUN_DEFERRED，共 11 源）**：优量汇 GDT、百度、穿山甲 CSJ、GroMore、美数、ZY、Funlink、倍孜、Sigmob、AdGain、FSUnion。注意：**依赖存在不表明该版本明确支持原生自渲染**（官方能力未核验）；AdGain/FSUnion 为独立集成路径。按实际投放/客户反馈开展针对性验证。
 
 **已知限制**：
-- KS 视频开始/结束事件未回调（CALLBACK_NOT_RECEIVED）；
+- KS 视频开始/结束事件未回调（以实际回调为准）；
 - KS 奖励弹窗、酷盈摇动提示横版布局为 PARTIAL；
-- 媒体内容缺失（白屏）根因待厂商确认（VENDOR-03）；
-- 关闭后迟到收益计费口径待厂商确认（VENDOR-07）。
+- 媒体内容缺失（白屏）根因待确认；
 
 以上即客户公开口径兼容性说明（自足于本节）；内部详细矩阵另存于 SDK 内部验收资料，不在客户交付包内。
 

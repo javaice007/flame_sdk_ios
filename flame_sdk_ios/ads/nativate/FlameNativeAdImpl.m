@@ -422,14 +422,10 @@
                               [self stateName:self.selfRenderState]]];
                 return;
         }
-        [FlameLogger i:[NSString stringWithFormat:@"[NativeSelfRender] onAdRevenue: placement=%@ network=%@ revenue=%@ %@ precision=%@",
-                          revenue.placementId, revenue.networkName, revenue.revenue, revenue.currency, revenue.precision]];
-        [self deliverToHostOnMain:^(id<FlameNativeListener> listener) {
-            id hostListener = listener;
-            if ([hostListener respondsToSelector:@selector(onAdRevenue:)]) {
-                [(id)hostListener onAdRevenue:revenue];
-            }
-        }];
+        // 收益数据属于 SDK 内部业务数据（参照原有原生广告契约：不向客户交付）。
+        // 内部保留：收益窗口守卫、展示归属、去重与内部日志（日志不含收益金额）。
+        [FlameLogger i:[NSString stringWithFormat:@"[NativeSelfRender] revenue accepted: placement=%@ network=%@",
+                        revenue.placementId, revenue.networkName]];
     }];
 }
 

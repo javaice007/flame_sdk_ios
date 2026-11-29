@@ -41,7 +41,6 @@
 				ads/banner/FlameBannerAdMaterial.h,
 				ads/banner/FlameBannerAdRenderSlots.h,
 				ads/interstitial/FlameInterstitialAd.h,
-				ads/nativate/FlameAdRevenueInfo.h,
 				ads/nativate/FlameNativeAd.h,
 				ads/nativate/FlameNativeAdMaterial.h,
 				ads/nativate/FlameNativeAdRenderSlots.h,
@@ -537,6 +536,7 @@
 				HEADER_SEARCH_PATHS = (
 					"$(SRCROOT)",
 					"$(SRCROOT)/flame_sdk_ios/adapter/tk",
+					"$(SRCROOT)/flame_sdk_ios/ads/nativate",
 				);
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.2.0;
@@ -563,6 +563,7 @@
 				HEADER_SEARCH_PATHS = (
 					"$(SRCROOT)",
 					"$(SRCROOT)/flame_sdk_ios/adapter/tk",
+					"$(SRCROOT)/flame_sdk_ios/ads/nativate",
 				);
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				MARKETING_VERSION = 1.2.0;

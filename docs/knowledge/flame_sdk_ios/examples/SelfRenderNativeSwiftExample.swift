@@ -15,7 +15,6 @@ final class SelfRenderNativeListener: NSObject, FlameNativeListener {
     var handleAdMaterialReady: ((FlameNativeAdMaterial) -> Void)?
     var handleAdRenderSuccess: (() -> Void)?
     var handleAdRenderFailed: ((String, String) -> Void)?
-    var handleAdRevenue: ((FlameAdRevenueInfo) -> Void)?
     var handleAdVideoStart: (() -> Void)?
     var handleAdVideoEnd: (() -> Void)?
     var handleAdDetailClosed: (() -> Void)?
@@ -28,7 +27,6 @@ final class SelfRenderNativeListener: NSObject, FlameNativeListener {
     func onAdMaterialReady(_ material: FlameNativeAdMaterial!) { handleAdMaterialReady?(material) }
     func onAdRenderSuccess() { handleAdRenderSuccess?() }
     func onAdRenderFailed(_ code: String!, desc: String!) { handleAdRenderFailed?(code, desc) }
-    func onAdRevenue(_ revenue: FlameAdRevenueInfo!) { handleAdRevenue?(revenue) }
     func onAdVideoStart() { handleAdVideoStart?() }
     func onAdVideoEnd() { handleAdVideoEnd?() }
     func onAdDetailClosed() { handleAdDetailClosed?() }
@@ -67,12 +65,6 @@ final class SelfRenderAdSession: ObservableObject {
         listener.handleAdClosed = { [weak self] in
             self?.phase = "已关闭"
             self?.ad = nil                        // 宿主据 onAdClosed 移除卡片
-        }
-        listener.handleAdRevenue = { (revenue: FlameAdRevenueInfo) in
-            _ = revenue.revenue                   // NSDecimalNumber（publisher_revenue 原值）
-            _ = revenue.currency
-            _ = revenue.precision
-            _ = revenue.impressionId
         }
         listener.handleAdError = { [weak self] (code: String, desc: String) in
             self?.phase = "错误 \(code)"
