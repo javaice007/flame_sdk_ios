@@ -1,0 +1,7 @@
+Flame iOS SDK 1.2.0（正式通用版本）依赖版本说明
+================================================
+TK 线（flame_sdk_ios 1.2.0）：CocoaPods 依赖由 podspec 声明：
+  AnyThinkiOS 6.5.84 + 11 个 AnyThinkMediation*Adapter（锁版）+ AdGainSDK 4.2.7.1 + FSUnionAdSDK 1.0.8.0 + OpenSSL-Universal ~>3.6
+TB 线（flame_sdk_ios_tb 1.2.0）：ToBid-iOS 5.10.3 + OpenSSL-Universal ~>3.6
+接入示例：pod 'flame_sdk_ios', '1.2.0'（TK）/ pod 'flame_sdk_ios_tb', '1.2.0'（TB）
+注意：1.2.0 尚未正式发布；CocoaPods 正式发布授权待负责人。
