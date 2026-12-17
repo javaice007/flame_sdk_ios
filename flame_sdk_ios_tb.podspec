@@ -95,7 +95,9 @@ Pod::Spec.new do |s|
   }
 
   s.user_target_xcconfig = {
-    'OTHER_LDFLAGS' => '$(inherited) -ObjC'
+    'OTHER_LDFLAGS' => '$(inherited) -ObjC',
+    'EXCLUDED_ARCHS[sdk=iphonesimulator*]' => '',
+    'VALID_ARCHS[sdk=iphonesimulator*]' => 'arm64 x86_64'
   }
 end
 

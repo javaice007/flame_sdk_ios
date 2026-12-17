@@ -3,7 +3,8 @@
 # 机制：模拟器链接行=原行令牌级剔除 -ObjC 与 Flame 闭包归属参数后追加 flame+OpenSSL；
 #       独立第三方 Pod 链接参数原位保留；修复 CocoaPods copy 脚本残留变量缺陷；
 #       注入 Flame 动态切片嵌入（真机零影响）。真机链接行逐字节保留。
-# 验证：IOS-SIM-S2 T02（adsurge-ios-demo 隔离副本 + Alamofire 独立 Pod 全链实测）。
+# 验证：IOS-SIM-S2 T02（Alamofire 独立 Pod 全链实测）+ SIM-S3（官方 1.2.2 消费实测）。
+# v13：并入第三方架构门禁清除（原由 Flame podspec 条件行承担，现片段自足）。
 # 详见 docs/knowledge/flame_sdk_ios/62_IOS-SIM-S2-REPORT.md
 # ===== Flame SDK 模拟器联调支持（官方片段 v7：依赖闭包保留独立 Pod 参数）=====
 post_integrate do |installer|
@@ -72,6 +73,9 @@ post_integrate do |installer|
   Dir.glob(File.join(base, 'Pods-*', '*.xcconfig')).each do |f|
     next unless File.basename(f) =~ /\.(debug|release)\.xcconfig$/
     c = File.read(f)
+    # 门禁清除（第三方 podspec 注入的 arm64-sim 排除/判非法，S0 实测矩阵）
+    c = c.gsub(/^EXCLUDED_ARCHS\[sdk=iphonesimulator\*\] = arm64\n/, '')
+    c = c.gsub(/^VALID_ARCHS\[sdk=iphonesimulator\*\] = x86_64\n/, '')
     if (m = c.match(/^OTHER_LDFLAGS = (.*)$/))
       full = m[1]
       kept = []
