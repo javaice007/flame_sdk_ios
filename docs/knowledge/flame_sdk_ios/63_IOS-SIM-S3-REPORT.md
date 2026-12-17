@@ -57,3 +57,18 @@ FLAME_SDK_VERSION（FlameConfigManager.m）=双 podspec=specs 1.2.2=Tag 1.2.2=�
 
 ## 9. 客户升级指引（1.2.2）
 真机接入：仅改版本号 1.2.1→1.2.2，零代码改动。模拟器联调：额外追加 Podfile-snippet.rb（v13，随 sim-candidate 交付，全文见接入文档"模拟器联调"章节）。
+
+## 10. 专项收口与冻结（IOS-SIM-FINAL，各仓终态）
+
+| 仓库 | 分支 | 本地 HEAD | 远端 | 推送结果 |
+|---|---|---|---|---|
+| Flame iOS SDK 开发仓 | release/ios-dual-line | eadec9c | origin/distribution = eadec9c | ✓ 双远端一致 |
+| GitHub 二进制分发仓 | Tag 1.2.2 @ 5c124fa | （同提交推送） | Tag 双远端一致 | ✓（二进制不可变） |
+| flame-specs | main | 162ca88 | origin/main = 162ca88 | ✓ |
+| adsurge-ios-demo | feature/ios-taku-native-self-render-demo | 22c4820 | origin（gitee kanghaijun）= 22c4820 | ✓ |
+| 客户接入文档仓 | main | b5a5c92 | origin（gitee）= b5a5c92 | ✓ |
+
+- v13 片段为唯一当前推荐版本（片段全文已入客户文档 quickstart；v12 不再出现于文档，仅存于开发仓 git 历史）。
+- Demo 工作区保留负责人 pbxproj 签名补丁（未提交，原样保护）；Demo 已还原临时诊断钩子并重装真机一致性版本。
+- **IOS-SIM-S0～S3 专项全部完成，正式冻结。**
+
