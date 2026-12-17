@@ -68,7 +68,7 @@ set -e
 VARIANT="${1:-single-binary}"
 
 case "$VARIANT" in
-  single-binary|tb-static|tk-static) ;;
+  single-binary|tb-static|tk-static|sim-dynamic-tk|sim-dynamic-tb) ;;
   *)
   echo "❌ 未知变体: $VARIANT（只支持 single-binary / tb-static / tk-static）"
   echo ""
@@ -281,6 +281,86 @@ if [ "$VARIANT" = "tb-static" ] || [ "$VARIANT" = "tk-static" ]; then
 
   exit 0
 fi
+
+  # ============================================================
+  # sim-dynamic-tk / sim-dynamic-tb — S1 模拟器兼容候选构建
+  # ------------------------------------------------------------
+  # 目标：在不改动真机产物字节的前提下，产出带 arm64 模拟器切片的候选 xcframework。
+  # 产物形态：ios-arm64（=发布字节，直接复用仓库内切片）+ ios-arm64_x86_64-simulator（新构建
+  # 的 mh_dylib fat 切片，吸收聚合平台核心：TK=AnyThinkSDK、TB=WindMillSDK/WindSDK/WindFoundation）
+  # 验收：模拟器构建链接行最小化（flame + OpenSSL），真机链接行保持 -ObjC 全量不变。
+  # ------------------------------------------------------------
+  # 用法：./xcFramework_build.sh sim-dynamic-tk | sim-dynamic-tb
+  # ============================================================
+  LINE="${VARIANT#sim-dynamic-}"
+  if [ "$LINE" = "tk" ]; then
+    LINE_MACRO="FLAME_BUILD_TK=1"
+    EXCLUDE_PATTERN="Tb*.* FlameTBProvider.*"
+    SIM_LDFLAGS="-all_load -framework AnyThinkSDK -framework OpenSSL"
+    DEV_SLICE_SRC="flame_sdk_ios.xcframework/ios-arm64/flame_sdk_ios.framework"
+  else
+    LINE_MACRO="FLAME_BUILD_TB=1"
+    EXCLUDE_PATTERN="At*.* FlameTKProvider.*"
+    SIM_LDFLAGS="-all_load -framework WindMillSDK -framework WindSDK -framework WindFoundation -framework OpenSSL"
+    DEV_SLICE_SRC="tb/flame_sdk_ios.xcframework/ios-arm64/flame_sdk_ios.framework"
+  fi
+  OUTPUT_DIR="./build/sim-candidate-${LINE}"
+  DERIVED_DATA="${OUTPUT_DIR}/ddata"
+  rm -rf "${OUTPUT_DIR}"
+  mkdir -p "${OUTPUT_DIR}"
+  for ARCH in arm64 x86_64; do
+    echo "📦 sim-dynamic-${LINE}：模拟器 dylib 切片 ${ARCH} ..."
+    xcodebuild build \
+      -workspace "flame_sdk_ios.xcworkspace" \
+      -scheme "flame_sdk_ios" \
+      -configuration Release \
+      -destination "generic/platform=iOS Simulator" \
+      -derivedDataPath "${DERIVED_DATA}_${ARCH}" \
+      ARCHS="${ARCH}" ONLY_ACTIVE_ARCH=NO \
+      IPHONEOS_DEPLOYMENT_TARGET="13.0" \
+      BUILD_LIBRARY_FOR_DISTRIBUTION=YES \
+      CODE_SIGNING_ALLOWED=NO \
+      OTHER_LDFLAGS="${SIM_LDFLAGS}" \
+      GCC_PREPROCESSOR_DEFINITIONS='$(inherited) COCOAPODS=1 '"${LINE_MACRO}" \
+      EXCLUDED_SOURCE_FILE_NAMES="${EXCLUDE_PATTERN}" \
+      > "${OUTPUT_DIR}/log_${ARCH}.txt" 2>&1
+    grep -q "BUILD SUCCEEDED" "${OUTPUT_DIR}/log_${ARCH}.txt" || { echo "❌ ${LINE} sim dylib ${ARCH} 构建失败"; exit 1; }
+  done
+  A_FW="${DERIVED_DATA}_arm64/Build/Products/Release-iphonesimulator/flame_sdk_ios.framework"
+  X_FW="${DERIVED_DATA}_x86_64/Build/Products/Release-iphonesimulator/flame_sdk_ios.framework"
+  rm -rf poc/sim-fw-"${LINE}" 2>/dev/null
+  mkdir -p "poc/sim-fw-${LINE}"
+  cp -R "$A_FW" "poc/sim-fw-${LINE}/flame_sdk_ios.framework"
+  lipo -create "$A_FW/flame_sdk_ios" "$X_FW/flame_sdk_ios" -output "poc/sim-fw-${LINE}/flame_sdk_ios.framework/flame_sdk_ios"
+  echo "🛠️ 组装候选 xcframework（真机切片=发布字节保留）..."
+  STG="${OUTPUT_DIR}/staging"
+  mkdir -p "${STG}/dev" "${STG}/sim"
+  cp -R "${DEV_SLICE_SRC}" "${STG}/dev/flame_sdk_ios.framework"
+  cp -R "poc/sim-fw-${LINE}/flame_sdk_ios.framework" "${STG}/sim/flame_sdk_ios.framework"
+  XCFW_OUT="${OUTPUT_DIR}/flame_sdk_ios.xcframework"
+  xcodebuild -create-xcframework \
+    -framework "${STG}/dev/flame_sdk_ios.framework" \
+    -framework "${STG}/sim/flame_sdk_ios.framework" \
+    -output "${XCFW_OUT}" 2>&1 | tail -1
+  echo "🔍 断言：真机字节保留 / fat dylib / 平台 / 隔离 ..."
+  DEV_BIN="${XCFW_OUT}/ios-arm64/flame_sdk_ios.framework/flame_sdk_ios"
+  REPO_BIN="${DEV_SLICE_SRC}/flame_sdk_ios"
+  [ "$(shasum -a 256 "$DEV_BIN" | cut -d' ' -f1)" = "$(shasum -a 256 "$REPO_BIN" | cut -d' ' -f1)" ] || { echo "❌ 真机切片字节漂移"; exit 1; }
+  echo "   ✅ 真机切片字节与仓库发布切片一致"
+  SIM_BIN="${XCFW_OUT}/ios-arm64_x86_64-simulator/flame_sdk_ios.framework/flame_sdk_ios"
+  lipo -info "$SIM_BIN" | grep -qE "arm64.*x86_64|x86_64.*arm64" || { echo "❌ sim 切片非 arm64+x86_64"; exit 1; }
+  file "$SIM_BIN" | grep -q "Mach-O universal" || { echo "❌ sim 切片非 Mach-O dylib（应为 MH_DYLIB fat）"; exit 1; }
+  if [ "$LINE" = "tk" ]; then
+    POLL=$(nm -a "$SIM_BIN" 2>/dev/null | grep -cE "FlameTBProvider|TbRewardAdapter|WindMill" || true)
+  else
+    POLL=$(nm -a "$SIM_BIN" 2>/dev/null | grep -cE "FlameTKProvider|AtRewardAdapter|ATAPI" || true)
+  fi
+  [ "${POLL:-0}" -eq 0 ] || { echo "❌ sim 切片跨线符号污染 ${POLL}"; exit 1; }
+  echo "   ✅ 隔离断言干净"
+  diff -rq "${XCFW_OUT}/ios-arm64/flame_sdk_ios.framework/Headers" "${DEV_SLICE_SRC}/Headers" > /dev/null && echo "   ✅ 头文件与发布切片一致" || { echo "❌ 头文件漂移"; exit 1; }
+  echo "✅ 候选产物完成：${XCFW_OUT}"
+  exit 0
+
 
 echo "=========================================="
 echo "  📦 构建 Flame SDK 单二进制 — single-binary"
